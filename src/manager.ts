@@ -17,10 +17,13 @@ import { readSettings } from "lib/settings";
 
 const SHARE = "share.js";
 const SHARE_RAM = 4;
-/** More threads hardly raise the reputation gain. */
-const MAX_SHARE_THREADS = 1024;
-/** Part of all RAM that may be shared. */
-const MAX_SHARE_PART = 0.1;
+/** Part of the idle RAM that is shared. The boost is logarithmic, the rest stays free for batches. */
+const IDLE_SHARE_PART = 0.5;
+/** Part of all RAM that is shared at least, up to the given number of threads. */
+const MIN_SHARE_PART = 0.1;
+const MIN_SHARE_THREADS = 1024;
+/** Sharing is only adjusted if it is off by more than this factor. */
+const SHARE_TOLERANCE = 1.5;
 
 /** Port with the landings per target. A game restart empties it and restarts all jobs. */
 const LANDINGS_PORT = 1;
@@ -40,32 +43,51 @@ const CHECK_MS = 1000;
 /** Times at which the running preparations and batches of each target land. */
 type Landings = Map<string, number[]>;
 
-/** Starts sharing on a host with enough free RAM, or stops it everywhere. */
-function updateSharing(ns: NS, hosts: string[], share: boolean): void {
-	if (!share) {
-		for (const host of hosts) ns.scriptKill(SHARE, host);
-		return;
-	}
-	const totalRam = hosts.reduce((sum, host) => sum + ns.getServerMaxRam(host), 0);
-	const wanted = Math.min(
-		MAX_SHARE_THREADS,
-		Math.floor((totalRam * MAX_SHARE_PART) / SHARE_RAM),
+function sum(values: Iterable<number>): number {
+	return [...values].reduce((total, value) => total + value, 0);
+}
+
+/** Counts the sharing threads per host. */
+function getSharing(ns: NS, hosts: string[]): Map<string, number> {
+	return new Map(
+		hosts.map((host) => {
+			const processes = ns.ps(host).filter((process) => process.filename === SHARE);
+			return [host, sum(processes.map((process) => process.threads))];
+		}),
 	);
-	const running = hosts
-		.flatMap((host) => ns.ps(host))
-		.filter((process) => process.filename === SHARE)
-		.reduce((sum, process) => sum + process.threads, 0);
-	// Small gaps are not worth another process.
-	if (running > wanted / 2) return;
-	const missing = wanted - running;
-	const host = hosts.find((host) => {
+}
+
+/** Starts or stops sharing, so that it uses a part of the RAM that the jobs leave free. */
+function updateSharing(ns: NS, sharing: Map<string, number>, share: boolean): void {
+	const hosts = [...sharing.keys()];
+	const getFree = (host: string) => {
 		const reserve = host === "home" ? HOME_RESERVE : 0;
 		const free = ns.getServerMaxRam(host) - ns.getServerUsedRam(host) - reserve;
-		return free >= missing * SHARE_RAM;
-	});
-	if (!host || missing === 0) return;
-	const pid = ns.exec(SHARE, host, missing);
-	ns.print(pid ? `Sharing ${missing} threads on ${host}` : `ERROR: Could not share on ${host}`);
+		return Math.max(0, Math.floor(free / SHARE_RAM));
+	};
+	let running = sum(sharing.values());
+	const idle = running + sum(hosts.map(getFree));
+	const all = sum(hosts.map((host) => ns.getServerMaxRam(host))) / SHARE_RAM;
+	const least = Math.min(MIN_SHARE_THREADS, all * MIN_SHARE_PART);
+	const wanted = share ? Math.floor(Math.max(least, idle * IDLE_SHARE_PART)) : 0;
+
+	if (running > wanted * SHARE_TOLERANCE) {
+		for (const [host, threads] of sharing) {
+			if (threads === 0 || running <= wanted) continue;
+			ns.scriptKill(SHARE, host);
+			running -= threads;
+		}
+	}
+	if (running >= wanted / SHARE_TOLERANCE) return;
+	for (const host of hosts.sort((a, b) => getFree(b) - getFree(a))) {
+		const threads = Math.min(wanted - running, getFree(host));
+		if (threads <= 0) return;
+		if (ns.exec(SHARE, host, threads) === 0) {
+			ns.print(`ERROR: Could not share on ${host}`);
+			return;
+		}
+		running += threads;
+	}
 }
 
 /**
@@ -91,10 +113,12 @@ function takeOver(ns: NS): Landings {
 	return new Map(landings.filter(([target]) => worked.has(target)));
 }
 
-/** Returns the part of the RAM that is in use. */
-function getUsage(ns: NS, hosts: string[]): number {
-	const used = hosts.reduce((sum, host) => sum + ns.getServerUsedRam(host), 0);
-	return used / hosts.reduce((sum, host) => sum + ns.getServerMaxRam(host), 0);
+/** Returns the part of the RAM that is in use, without sharing. */
+function getUsage(ns: NS, sharing: Map<string, number>): number {
+	const hosts = [...sharing.keys()];
+	const used = sum(hosts.map((host) => ns.getServerUsedRam(host)));
+	const shared = sum(sharing.values()) * SHARE_RAM;
+	return (used - shared) / sum(hosts.map((host) => ns.getServerMaxRam(host)));
 }
 
 /** Rates a target by the money it could pay per second. */
@@ -166,9 +190,10 @@ export async function main(ns: NS): Promise<void> {
 				ns.scriptKill("hack.js", host);
 				if (ns.scp([...JOB_SCRIPTS, SHARE], host, "home")) ready.add(host);
 			}
-			if (getUsage(ns, [...ready]) > BUY_USAGE) expandCloud(ns);
+			const sharing = getSharing(ns, [...ready]);
+			if (getUsage(ns, sharing) > BUY_USAGE) expandCloud(ns);
 			settings = readSettings(ns);
-			updateSharing(ns, [...ready], settings.share);
+			updateSharing(ns, sharing, settings.share);
 			targets = rooted
 				.filter((host) => isTarget(ns, host))
 				.sort((a, b) => rate(ns, b) - rate(ns, a));
