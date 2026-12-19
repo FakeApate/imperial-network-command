@@ -1,10 +1,12 @@
 import { NS } from "@ns";
 import { expandCloud } from "lib/cloud";
 import { findServers, gainRoot } from "lib/network";
+import { readSettings } from "lib/settings";
 
 const HACK = "lib/batch/hack.js";
 const GROW = "lib/batch/grow.js";
 const WEAKEN = "lib/batch/weaken.js";
+const SHARE = "share.js";
 
 /** RAM per thread of the biggest worker, used for all of them. */
 const THREAD_RAM = 1.75;
@@ -12,8 +14,11 @@ const HOME_RESERVE = 100;
 /** Time between two jobs landing on the same target. */
 const SPACING_MS = 200;
 const MAX_BATCHES = 50;
-/** Share of the money each batch steals. */
-const STEAL = 0.25;
+const SHARE_RAM = 4;
+/** More threads hardly raise the reputation gain. */
+const MAX_SHARE_THREADS = 1024;
+/** Part of all RAM that may be shared. */
+const MAX_SHARE_PART = 0.1;
 
 // Security changes per thread.
 const HACK_SECURITY = 0.002;
@@ -82,8 +87,8 @@ function prepare(ns: NS, pool: Pool, target: string): boolean {
 }
 
 /** Starts as many hack, weaken, grow, weaken batches as fit and returns their number. */
-function hackInBatches(ns: NS, pool: Pool, target: string): number {
-	const hack = Math.max(1, Math.floor(STEAL / ns.hackAnalyze(target)));
+function hackInBatches(ns: NS, pool: Pool, target: string, steal: number): number {
+	const hack = Math.max(1, Math.floor(steal / ns.hackAnalyze(target)));
 	const stolen = Math.min(0.9, hack * ns.hackAnalyze(target));
 	// The margin covers hacks that steal more because the hacking level rose in the meantime.
 	const grow = Math.ceil(ns.growthAnalyze(target, 1 / (1 - stolen)) * 1.1);
@@ -115,6 +120,34 @@ function hackInBatches(ns: NS, pool: Pool, target: string): number {
 	return batches;
 }
 
+/** Starts sharing on a host with enough free RAM, or stops it everywhere. */
+function updateSharing(ns: NS, hosts: string[], share: boolean): void {
+	if (!share) {
+		for (const host of hosts) ns.scriptKill(SHARE, host);
+		return;
+	}
+	const totalRam = hosts.reduce((sum, host) => sum + ns.getServerMaxRam(host), 0);
+	const wanted = Math.min(
+		MAX_SHARE_THREADS,
+		Math.floor((totalRam * MAX_SHARE_PART) / SHARE_RAM),
+	);
+	const running = hosts
+		.flatMap((host) => ns.ps(host))
+		.filter((process) => process.filename === SHARE)
+		.reduce((sum, process) => sum + process.threads, 0);
+	// Small gaps are not worth another process.
+	if (running > wanted / 2) return;
+	const missing = wanted - running;
+	const host = hosts.find((host) => {
+		const reserve = host === "home" ? HOME_RESERVE : 0;
+		const free = ns.getServerMaxRam(host) - ns.getServerUsedRam(host) - reserve;
+		return free >= missing * SHARE_RAM;
+	});
+	if (!host || missing === 0) return;
+	const pid = ns.exec(SHARE, host, missing);
+	ns.print(pid ? `Sharing ${missing} threads on ${host}` : `ERROR: Could not share on ${host}`);
+}
+
 /** Rates a target by the money it could pay per second. */
 function rate(ns: NS, target: string): number {
 	return (
@@ -140,8 +173,10 @@ export async function main(ns: NS): Promise<void> {
 		const rooted = findServers(ns).filter((host) => gainRoot(ns, host));
 		for (const host of rooted.filter((host) => !ready.has(host))) {
 			ns.scriptKill("hack.js", host);
-			if (ns.scp([HACK, GROW, WEAKEN], host, "home")) ready.add(host);
+			if (ns.scp([HACK, GROW, WEAKEN, SHARE], host, "home")) ready.add(host);
 		}
+		const { steal, share } = readSettings(ns);
+		updateSharing(ns, [...ready], share);
 		const pool = getPool(ns, [...ready]);
 
 		const targets = rooted
@@ -161,7 +196,7 @@ export async function main(ns: NS): Promise<void> {
 			if (security > 0.5 || money < 0.9) {
 				if (!prepare(ns, pool, target)) continue;
 			} else {
-				batches = hackInBatches(ns, pool, target);
+				batches = hackInBatches(ns, pool, target, steal);
 				if (batches === 0) continue;
 			}
 			const duration = weakenTime + Math.max(1, batches) * 4 * SPACING_MS + 500;

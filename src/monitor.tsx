@@ -1,10 +1,12 @@
 import { NS } from "@ns";
 import { findServers } from "lib/network";
 import React, { ReactDOM } from "lib/react";
+import { readSettings, Settings, writeSettings } from "lib/settings";
 
 const REFRESH_MS = 1000;
-/** Income is summed over this many refreshes per bar. */
-const BAR_REFRESHES = 5;
+/** How often clicks are checked between two refreshes. */
+const CLICK_CHECK_MS = 100;
+const BAR_MS = 5000;
 const BAR_COUNT = 60;
 const CHART_HEIGHT = 70;
 
@@ -20,6 +22,15 @@ const WORKER_NAMES = Object.keys(WORKERS) as Worker[];
 const OTHER_COLOR = "#888";
 const TRACK_COLOR = "#222";
 const MUTED_COLOR = "#aaa";
+
+const STEAL_OPTIONS = [0.1, 0.25, 0.5, 0.75, 0.9];
+const RESTARTS = [
+	{ name: "Manager", script: "manager.js" },
+	{ name: "Contract solver", script: "contracts.js" },
+];
+
+/** Queues an action for the main loop, because ns must not be used in a click handler. */
+type Act = (action: (ns: NS) => void) => void;
 
 type Threads = Record<Worker, number>;
 
@@ -45,6 +56,7 @@ interface Snapshot {
 	maxRam: number;
 	targets: Target[];
 	messages: string[];
+	settings: Settings;
 }
 
 function sum(values: number[]): number {
@@ -110,7 +122,74 @@ function takeSnapshot(ns: NS, income: number[]): Snapshot {
 		messages: ns.isRunning("contracts.js", "home")
 			? ns.getScriptLogs("contracts.js", "home").slice(-3)
 			: ["contracts.js is not running"],
+		settings: readSettings(ns),
 	};
+}
+
+/** Stops a script on home and starts it again. */
+function restart(ns: NS, script: string): void {
+	ns.scriptKill(script, "home");
+	if (ns.run(script) === 0) ns.tprint(`ERROR: Could not start ${script}`);
+}
+
+function Button(props: { label: string; active?: boolean; onClick: () => void }) {
+	return (
+		<button
+			aria-pressed={props.active}
+			onClick={props.onClick}
+			style={{
+				padding: "4px 10px",
+				font: "inherit",
+				cursor: "pointer",
+				color: props.active ? "#000" : "#ddd",
+				background: props.active ? "#ddd" : TRACK_COLOR,
+				border: `1px solid ${MUTED_COLOR}`,
+			}}
+		>
+			{props.label}
+		</button>
+	);
+}
+
+function renderControls(settings: Settings, act: Act) {
+	const change = (changes: Partial<Settings>) =>
+		act((ns) => writeSettings(ns, { ...readSettings(ns), ...changes }));
+	const group = { display: "flex", alignItems: "center", gap: 4 } as const;
+	const label = { color: MUTED_COLOR, marginRight: 4 };
+	return (
+		<div style={{ display: "flex", flexWrap: "wrap", gap: "8px 24px", marginBottom: 12 }}>
+			<div style={group}>
+				<span style={label}>Steal per batch</span>
+				{STEAL_OPTIONS.map((steal) => (
+					<Button
+						key={steal}
+						label={`${steal * 100}%`}
+						active={settings.steal === steal}
+						onClick={() => change({ steal })}
+					/>
+				))}
+			</div>
+			<div style={group}>
+				<span style={label}>Share RAM</span>
+				<Button label="On" active={settings.share} onClick={() => change({ share: true })} />
+				<Button
+					label="Off"
+					active={!settings.share}
+					onClick={() => change({ share: false })}
+				/>
+			</div>
+			<div style={group}>
+				<span style={label}>Restart</span>
+				{RESTARTS.map(({ name, script }) => (
+					<Button
+						key={script}
+						label={name}
+						onClick={() => act((ns) => restart(ns, script))}
+					/>
+				))}
+			</div>
+		</div>
+	);
 }
 
 function StackedBar({ parts, max }: { parts: Part[]; max: number }) {
@@ -143,7 +222,7 @@ function renderLegend(ns: NS, parts: Part[]) {
 
 function renderIncome(ns: NS, income: number[]) {
 	const max = Math.max(1, ...income);
-	const minutes = (BAR_COUNT * BAR_REFRESHES * REFRESH_MS) / 60_000;
+	const minutes = (BAR_COUNT * BAR_MS) / 60_000;
 	return (
 		<div style={{ marginBottom: 12 }}>
 			<div style={{ display: "flex", justifyContent: "space-between", color: MUTED_COLOR }}>
@@ -232,8 +311,8 @@ function renderTargets(ns: NS, targets: Target[]) {
 	);
 }
 
-function render(ns: NS, snapshot: Snapshot) {
-	const { facts, income, ram, maxRam, targets, messages } = snapshot;
+function render(ns: NS, snapshot: Snapshot, act: Act) {
+	const { facts, income, ram, maxRam, targets, messages, settings } = snapshot;
 	const used = sum(ram.map((part) => part.value));
 	return (
 		<div style={{ fontSize: 13, lineHeight: 1.4, color: "#ddd" }}>
@@ -245,6 +324,7 @@ function render(ns: NS, snapshot: Snapshot) {
 					</div>
 				))}
 			</div>
+			{renderControls(settings, act)}
 			{renderIncome(ns, income)}
 			<div style={{ color: MUTED_COLOR }}>
 				RAM, {ns.format.ram(used, 1)} of {ns.format.ram(maxRam, 1)} used
@@ -265,7 +345,7 @@ function render(ns: NS, snapshot: Snapshot) {
 async function openWindow(ns: NS): Promise<Window | null> {
 	// The game only allows windows for its own files, so this opens a small one and replaces it.
 	const address = new URL("dist/OFL.txt", globalThis.location.href).href;
-	const popup = globalThis.open(address, "monitor", "popup,width=900,height=680");
+	const popup = globalThis.open(address, "monitor", "popup,width=960,height=760");
 	for (let i = 0; popup && i < 50; i++) {
 		await ns.sleep(100);
 		if (popup.location.href !== address || popup.document.readyState !== "complete") continue;
@@ -279,7 +359,7 @@ async function openWindow(ns: NS): Promise<Window | null> {
 	return null;
 }
 
-/** Shows income, RAM use and all hacking targets live in a separate window, until it is closed. */
+/** Shows all running work live in a separate window and changes the settings, until it is closed. */
 export async function main(ns: NS): Promise<void> {
 	ns.disableLog("ALL");
 	const popup = await openWindow(ns);
@@ -291,14 +371,24 @@ export async function main(ns: NS): Promise<void> {
 
 	const earned = () => ns.getMoneySources().sinceInstall.hacking;
 	const income: number[] = [];
-	let barStart = earned();
-	for (let refresh = 1; !popup.closed; refresh++) {
-		ReactDOM.render(render(ns, takeSnapshot(ns, income)), popup.document.body);
-		await ns.sleep(REFRESH_MS);
-		if (refresh % BAR_REFRESHES > 0) continue;
+	const actions: ((ns: NS) => void)[] = [];
+	let barMoney = earned();
+	let barTime = Date.now();
+	while (!popup.closed) {
+		const snapshot = takeSnapshot(ns, income);
+		ReactDOM.render(
+			render(ns, snapshot, (action) => actions.push(action)),
+			popup.document.body,
+		);
+		const refreshAt = Date.now() + REFRESH_MS;
+		while (Date.now() < refreshAt && actions.length === 0) await ns.sleep(CLICK_CHECK_MS);
+		for (const action of actions.splice(0)) action(ns);
+		const elapsed = Date.now() - barTime;
+		if (elapsed < BAR_MS) continue;
 		const now = earned();
-		income.push((now - barStart) / ((BAR_REFRESHES * REFRESH_MS) / 1000));
+		income.push(((now - barMoney) / elapsed) * 1000);
 		if (income.length > BAR_COUNT) income.shift();
-		barStart = now;
+		barMoney = now;
+		barTime = Date.now();
 	}
 }
