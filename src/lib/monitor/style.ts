@@ -145,6 +145,9 @@ tbody tr:hover { background: #ff4a3d1f; }
 }
 .state { color: var(--muted); }
 .state.waiting::before { border-color: var(--line); }
+.countdown { margin-left: 8px; }
+.step { display: grid; grid-template-columns: 110px 1fr; padding: 2px 0; }
+.step code { display: block; color: var(--muted); font: inherit; user-select: all; }
 .state.hacking { color: var(--ink); }
 .state.hacking::before {
 	background: var(--accent);

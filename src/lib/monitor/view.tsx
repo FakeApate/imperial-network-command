@@ -1,4 +1,4 @@
-import { formatCount, formatNumber, formatPercent, formatRam } from "lib/format";
+import { formatCount, formatNumber, formatPercent, formatRam, formatTime } from "lib/format";
 import { BAR_COUNT, BAR_MS } from "lib/income";
 import { mergeServers, Snapshot, sum, Target, WORKERS } from "lib/monitor/model";
 import {
@@ -128,6 +128,9 @@ function Targets({ targets }: { targets: Target[] }) {
 							<td>{target.host}</td>
 							<td>
 								<span className={`state ${getState(target)}`}>{getState(target)}</span>
+								{getState(target) === "preparing" && (
+									<span className="countdown">{formatTime(target.remaining / 1000)}</span>
+								)}
 							</td>
 							<td>
 								<StackedBar
@@ -157,6 +160,34 @@ function Targets({ targets }: { targets: Target[] }) {
 					))}
 				</tbody>
 			</table>
+		</div>
+	);
+}
+
+function NextSteps({ snapshot }: { snapshot: Snapshot }) {
+	const { backdoors, lockedTargets, hackingLevel } = snapshot;
+	return (
+		<div className="panel">
+			<div className="label">Next steps</div>
+			{backdoors.map(({ host, faction, level, command }) => (
+				<div className="step" key={host}>
+					<span className={`state ${level <= hackingLevel ? "hacking" : "waiting"}`}>
+						{level <= hackingLevel ? "ready" : `level ${level}`}
+					</span>
+					<span>
+						Backdoor {host} to join {faction}
+						{level <= hackingLevel && <code>{command}</code>}
+					</span>
+				</div>
+			))}
+			{lockedTargets.map(({ host, level, maxMoney }) => (
+				<div className="step" key={host}>
+					<span className="state waiting">level {level}</span>
+					<span>
+						New target {host} with ${formatNumber(maxMoney, 1)}
+					</span>
+				</div>
+			))}
 		</div>
 	);
 }
@@ -191,6 +222,7 @@ function OverviewPage(props: PageProps) {
 			<Income income={income} />
 			<Ram snapshot={snapshot} />
 			<Targets targets={targets} />
+			<NextSteps snapshot={snapshot} />
 			<div className="panel">
 				<div className="label">Latest coding contracts</div>
 				{!contracts && <div>The solver is not running</div>}
