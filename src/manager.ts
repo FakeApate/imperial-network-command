@@ -13,12 +13,10 @@ import {
 import { expandCloud } from "lib/cloud";
 import { recordIncome } from "lib/income";
 import { findServers, gainRoot, isTarget } from "lib/network";
-import { readSettings } from "lib/settings";
+import { readSettings, Settings } from "lib/settings";
 
 const SHARE = "share.js";
 const SHARE_RAM = 4;
-/** Part of the idle RAM that is shared. The boost is logarithmic, the rest stays free for batches. */
-const IDLE_SHARE_PART = 0.5;
 /** Part of all RAM that is shared at least, up to the given number of threads. */
 const MIN_SHARE_PART = 0.1;
 const MIN_SHARE_THREADS = 1024;
@@ -29,8 +27,6 @@ const SHARE_TOLERANCE = 1.5;
 const LANDINGS_PORT = 1;
 /** Batches are only started at minimum security, so some are started ahead of their time. */
 const LOOKAHEAD_MS = 3 * BATCH_MS;
-/** Limit of running batches for all targets. Each has at least four scripts, which slow the game. */
-const MAX_BATCHES = 1500;
 /** A target whose money was not full for this long is out of step and gets prepared again. */
 const MAX_LOW_MS = 30_000;
 /** More RAM is only bought if at least this part is in use. */
@@ -57,8 +53,11 @@ function getSharing(ns: NS, hosts: string[]): Map<string, number> {
 	);
 }
 
-/** Starts or stops sharing, so that it uses a part of the RAM that the jobs leave free. */
-function updateSharing(ns: NS, sharing: Map<string, number>, share: boolean): void {
+/**
+ * Starts or stops sharing, so that it uses a part of the RAM that the jobs leave free.
+ * The boost is logarithmic, so some free RAM for new batches costs little.
+ */
+function updateSharing(ns: NS, sharing: Map<string, number>, settings: Settings): void {
 	const hosts = [...sharing.keys()];
 	const getFree = (host: string) => {
 		const reserve = host === "home" ? HOME_RESERVE : 0;
@@ -69,7 +68,7 @@ function updateSharing(ns: NS, sharing: Map<string, number>, share: boolean): vo
 	const idle = running + sum(hosts.map(getFree));
 	const all = sum(hosts.map((host) => ns.getServerMaxRam(host))) / SHARE_RAM;
 	const least = Math.min(MIN_SHARE_THREADS, all * MIN_SHARE_PART);
-	const wanted = share ? Math.floor(Math.max(least, idle * IDLE_SHARE_PART)) : 0;
+	const wanted = settings.share ? Math.floor(Math.max(least, idle * settings.sharePart)) : 0;
 
 	if (running > wanted * SHARE_TOLERANCE) {
 		for (const [host, threads] of sharing) {
@@ -135,7 +134,7 @@ function attack(
 	target: string,
 	landings: Landings,
 	lastFull: Map<string, number>,
-	steal: number,
+	settings: Settings,
 ): void {
 	const now = Date.now();
 	const own = (landings.get(target) ?? []).filter((time) => time > now);
@@ -160,8 +159,8 @@ function attack(
 	const earliest = getEarliestLanding(ns, target);
 	// A landing is the time of the last job of a batch, the next one starts after the spacing.
 	let next = Math.max(earliest, (own.at(-1) ?? 0) + SPACING_MS);
-	while (next < earliest + LOOKAHEAD_MS && running < MAX_BATCHES) {
-		if (!startBatch(ns, pool, target, steal, next)) return;
+	while (next < earliest + LOOKAHEAD_MS && running < settings.maxBatches) {
+		if (!startBatch(ns, pool, target, settings.steal, next)) return;
 		own.push(next + 3 * SPACING_MS);
 		next += BATCH_MS;
 		running++;
@@ -191,16 +190,18 @@ export async function main(ns: NS): Promise<void> {
 				if (ns.scp([...JOB_SCRIPTS, SHARE], host, "home")) ready.add(host);
 			}
 			const sharing = getSharing(ns, [...ready]);
-			if (getUsage(ns, sharing) > BUY_USAGE) expandCloud(ns);
 			settings = readSettings(ns);
-			updateSharing(ns, sharing, settings.share);
+			if (settings.buyServers && getUsage(ns, sharing) > BUY_USAGE) {
+				expandCloud(ns, ns.getServerMoneyAvailable("home") * settings.buyBudget);
+			}
+			updateSharing(ns, sharing, settings);
 			targets = rooted
 				.filter((host) => isTarget(ns, host))
 				.sort((a, b) => rate(ns, b) - rate(ns, a));
 		}
 		const pool = getPool(ns, [...ready]);
 		for (const target of targets) {
-			attack(ns, pool, target, landings, lastFull, settings.steal);
+			attack(ns, pool, target, landings, lastFull, settings);
 		}
 		ns.clearPort(LANDINGS_PORT);
 		ns.writePort(LANDINGS_PORT, JSON.stringify([...landings]));

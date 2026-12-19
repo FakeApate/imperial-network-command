@@ -1,13 +1,22 @@
 import { formatCount, formatNumber, formatPercent, formatRam } from "lib/format";
 import { BAR_COUNT, BAR_MS } from "lib/income";
 import { mergeServers, Snapshot, sum, Target, WORKERS } from "lib/monitor/model";
-import { Button, COLORS, Dispatch, getRamParts, StackedBar } from "lib/monitor/parts";
+import {
+	Button,
+	Choice,
+	COLORS,
+	Dispatch,
+	formatSwitch,
+	getRamParts,
+	StackedBar,
+	STEAL_OPTIONS,
+} from "lib/monitor/parts";
+import { SettingsPage } from "lib/monitor/settings";
 import { TasksPage } from "lib/monitor/tasks";
 import React from "lib/react";
 import { Settings } from "lib/settings";
 
 const MONEY_COLOR = "#d9c3be";
-const STEAL_OPTIONS = [0.1, 0.25, 0.5, 0.75, 0.9];
 const RESTARTS = [
 	{ name: "Manager", script: "manager.js" },
 	{ name: "Contract solver", script: "contracts.js" },
@@ -22,26 +31,20 @@ function Controls({ settings, dispatch }: { settings: Settings; dispatch: Dispat
 	const change = (settings: Partial<Settings>) => dispatch({ type: "change", settings });
 	return (
 		<div className="panel controls">
-			<div className="group">
-				<span className="label">Steal per batch</span>
-				{STEAL_OPTIONS.map((steal) => (
-					<Button
-						key={steal}
-						label={`${steal * 100}%`}
-						active={settings.steal === steal}
-						onClick={() => change({ steal })}
-					/>
-				))}
-			</div>
-			<div className="group">
-				<span className="label">Share RAM</span>
-				<Button label="On" active={settings.share} onClick={() => change({ share: true })} />
-				<Button
-					label="Off"
-					active={!settings.share}
-					onClick={() => change({ share: false })}
-				/>
-			</div>
+			<Choice
+				label="Steal per batch"
+				options={STEAL_OPTIONS}
+				value={settings.steal}
+				format={formatPercent}
+				onChange={(steal) => change({ steal })}
+			/>
+			<Choice
+				label="Share RAM"
+				options={[true, false]}
+				value={settings.share}
+				format={formatSwitch}
+				onChange={(share) => change({ share })}
+			/>
 			<div className="group">
 				<span className="label">Restart</span>
 				{RESTARTS.map(({ name, script }) => (
@@ -200,7 +203,7 @@ function OverviewPage(props: PageProps) {
 	);
 }
 
-const PAGES = { Overview: OverviewPage, Tasks: TasksPage };
+const PAGES = { Overview: OverviewPage, Tasks: TasksPage, Settings: SettingsPage };
 
 /** The whole monitor window. It only knows the snapshot and reports clicks to dispatch. */
 export function MonitorView(props: PageProps) {

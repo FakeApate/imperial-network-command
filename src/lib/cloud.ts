@@ -1,12 +1,9 @@
 import { NS } from "@ns";
 
-/** Largest share of the money that a single purchase may cost. */
-const BUDGET = 0.1;
 const MIN_RAM = 8;
 
 /** Buys the next cloud server, or doubles the RAM of the smallest one, if it fits the budget. */
-export function expandCloud(ns: NS): void {
-	const budget = ns.getServerMoneyAvailable("home") * BUDGET;
+export function expandCloud(ns: NS, budget: number): void {
 	const names = ns.cloud.getServerNames();
 	if (names.length < ns.cloud.getServerLimit()) {
 		let ram = ns.cloud.getRamLimit();
