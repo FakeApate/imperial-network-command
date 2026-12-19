@@ -33,6 +33,11 @@ interface Part {
 	color: string;
 }
 
+function getState({ threads }: Target): "hacking" | "preparing" | "waiting" {
+	if (threads.Hack > 0) return "hacking";
+	return threads.Grow + threads.Weaken > 0 ? "preparing" : "waiting";
+}
+
 function Button(props: { label: string; active?: boolean; onClick: () => void }) {
 	return (
 		<button aria-pressed={props.active} onClick={props.onClick}>
@@ -167,11 +172,7 @@ function Targets({ targets, format }: { targets: Target[]; format: Format }) {
 						<tr key={target.host}>
 							<td>{target.host}</td>
 							<td>
-								{target.threads.Hack > 0 ? (
-									<span className="state hacking">hacking</span>
-								) : (
-									<span className="state">preparing</span>
-								)}
+								<span className={`state ${getState(target)}`}>{getState(target)}</span>
 							</td>
 							<td>
 								<StackedBar
@@ -209,7 +210,8 @@ function Targets({ targets, format }: { targets: Target[]; format: Format }) {
 export function MonitorView(props: { snapshot: Snapshot; format: Format; dispatch: Dispatch }) {
 	const { snapshot, format, dispatch } = props;
 	const { income, targets, contracts } = snapshot;
-	const hacking = targets.filter((target) => target.threads.Hack > 0).length;
+	const hacking = targets.filter((target) => getState(target) === "hacking").length;
+	const preparing = targets.filter((target) => getState(target) === "preparing").length;
 	const averageIncome = sum(income) / Math.max(1, income.length);
 	const facts = [
 		["Money", `$${format.number(snapshot.money)}`],
@@ -223,7 +225,7 @@ export function MonitorView(props: { snapshot: Snapshot; format: Format; dispatc
 			<header>
 				<b>Imperial Network Command</b>
 				<span>
-					{hacking} targets under attack, {targets.length - hacking} in preparation
+					{hacking} targets under attack, {preparing} in preparation
 				</span>
 			</header>
 			<div className="panel row">

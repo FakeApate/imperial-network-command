@@ -1,6 +1,6 @@
 import { NS } from "@ns";
 import { readIncome } from "lib/income";
-import { findServers } from "lib/network";
+import { findServers, isTarget } from "lib/network";
 import { readSettings, Settings } from "lib/settings";
 
 const SCRIPTS = {
@@ -17,7 +17,7 @@ export const WORKERS = Object.keys(SCRIPTS) as Worker[];
 
 type Threads = Record<Worker, number>;
 
-/** A server that is being hacked or prepared. */
+/** A server that the manager attacks, also between two rounds without threads. */
 export interface Target {
 	host: string;
 	money: number;
@@ -94,13 +94,14 @@ export function takeSnapshot(ns: NS): Snapshot {
 		sharePower: ns.getSharePower(),
 		ram: { ...ram, Other: Math.max(0, usedRam - sum(Object.values(ram))) },
 		maxRam: sum(rooted.map((host) => ns.getServerMaxRam(host))),
-		targets: [...targets]
-			.map(([host, threads]) => ({
+		targets: rooted
+			.filter((host) => isTarget(ns, host))
+			.map((host) => ({
 				host,
 				money: ns.getServerMoneyAvailable(host),
 				maxMoney: ns.getServerMaxMoney(host),
 				extraSecurity: ns.getServerSecurityLevel(host) - ns.getServerMinSecurityLevel(host),
-				threads,
+				threads: targets.get(host) ?? noThreads(),
 			}))
 			.sort((a, b) => b.maxMoney - a.maxMoney),
 		contracts: ns.isRunning("contracts.js", "home")

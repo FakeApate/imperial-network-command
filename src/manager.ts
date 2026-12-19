@@ -1,7 +1,7 @@
 import { NS } from "@ns";
 import { expandCloud } from "lib/cloud";
 import { recordIncome } from "lib/income";
-import { findServers, gainRoot } from "lib/network";
+import { findServers, gainRoot, isTarget } from "lib/network";
 import { readSettings } from "lib/settings";
 
 const HACK = "lib/batch/hack.js";
@@ -203,12 +203,7 @@ export async function main(ns: NS): Promise<void> {
 		const pool = getPool(ns, [...ready]);
 
 		const targets = rooted
-			.filter(
-				(host) =>
-					ns.getServerMaxMoney(host) > 0 &&
-					ns.getServerGrowth(host) >= 10 &&
-					ns.getServerRequiredHackingLevel(host) <= ns.getHackingLevel(),
-			)
+			.filter((host) => isTarget(ns, host))
 			.sort((a, b) => rate(ns, b) - rate(ns, a));
 		for (const target of targets) {
 			if ((busyUntil.get(target) ?? 0) > Date.now()) continue;
