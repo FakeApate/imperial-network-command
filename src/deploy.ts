@@ -1,25 +1,7 @@
 import { AutocompleteData, NS } from "@ns";
+import { findServers, gainRoot } from "lib/network";
 
 const WORKER = "hack.js";
-
-function findServers(ns: NS, host = "home", parent?: string): string[] {
-	return ns
-		.scan(host)
-		.filter((neighbor) => neighbor !== parent)
-		.flatMap((neighbor) => [neighbor, ...findServers(ns, neighbor, host)]);
-}
-
-function gainRoot(ns: NS, host: string): boolean {
-	if (ns.hasRootAccess(host)) return true;
-	for (const open of [ns.brutessh, ns.ftpcrack, ns.relaysmtp, ns.httpworm, ns.sqlinject, ns.nuke]) {
-		try {
-			open(host);
-		} catch {
-			// The program is missing or too few ports are open, the check below decides.
-		}
-	}
-	return ns.hasRootAccess(host);
-}
 
 /**
  * Gains root on every server it can and fills them with workers hacking the target.
