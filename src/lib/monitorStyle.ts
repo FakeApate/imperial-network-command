@@ -1,0 +1,139 @@
+/** Style sheet of the monitor window. */
+export const MONITOR_STYLE = `
+:root {
+	--accent: #ff4a3d;
+	--ink: #ffe9e4;
+	--muted: #b9938c;
+	--line: #4a1c18;
+	--track: #211110;
+	--surface: #0a0607;
+	color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+	margin: 0;
+	padding: 16px;
+	min-height: 100vh;
+	color: var(--ink);
+	font: 13px/1.4 JetBrainsMono, monospace;
+	background:
+		repeating-linear-gradient(0deg, #ff4a3d0d 0 1px, transparent 1px 24px),
+		repeating-linear-gradient(90deg, #ff4a3d0d 0 1px, transparent 1px 24px),
+		var(--surface);
+}
+header, .label, th, button {
+	text-transform: uppercase;
+	letter-spacing: 0.1em;
+	font-size: 11px;
+}
+header {
+	display: flex;
+	justify-content: space-between;
+	margin-bottom: 12px;
+	padding-bottom: 8px;
+	border-bottom: 1px solid var(--accent);
+	color: var(--accent);
+}
+header b { letter-spacing: 0.3em; }
+.label, th { color: var(--muted); font-weight: normal; }
+.row { display: flex; justify-content: space-between; align-items: center; }
+
+/* The corners are drawn as backgrounds, two lines each. */
+.panel {
+	--corner: linear-gradient(var(--accent), var(--accent));
+	position: relative;
+	margin-bottom: 12px;
+	padding: 12px;
+	border: 1px solid var(--line);
+	background:
+		var(--corner) 0 0 / 14px 2px, var(--corner) 0 0 / 2px 14px,
+		var(--corner) 100% 0 / 14px 2px, var(--corner) 100% 0 / 2px 14px,
+		var(--corner) 0 100% / 14px 2px, var(--corner) 0 100% / 2px 14px,
+		var(--corner) 100% 100% / 14px 2px, var(--corner) 100% 100% / 2px 14px,
+		#120a0acc;
+	background-repeat: no-repeat;
+}
+.value { font-size: 22px; text-shadow: 0 0 12px #ff4a3d99; }
+
+.controls { display: flex; flex-wrap: wrap; gap: 10px 24px; }
+.group { display: flex; align-items: center; gap: 4px; }
+.group .label { margin-right: 6px; }
+button {
+	padding: 5px 10px;
+	font-family: inherit;
+	cursor: pointer;
+	color: var(--ink);
+	background: var(--track);
+	border: 1px solid var(--line);
+	clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+}
+button:hover { background: #4a1c18; }
+button:active { background: var(--accent); color: #000; }
+button:focus-visible { outline: 2px solid var(--ink); outline-offset: -3px; }
+button[aria-pressed="true"] { background: var(--accent); color: #000; font-weight: bold; }
+
+.chart {
+	position: relative;
+	display: flex;
+	justify-content: flex-end;
+	align-items: flex-end;
+	gap: 2px;
+	height: 90px;
+	margin-top: 6px;
+	overflow: hidden;
+	border-bottom: 1px solid var(--muted);
+	background: repeating-linear-gradient(0deg, transparent 0 21px, var(--line) 21px 22px);
+}
+.chart > div { border-radius: 3px 3px 0 0; transition: height 0.4s; }
+.chart > div:hover { filter: brightness(1.4); }
+.chart::after {
+	content: "";
+	position: absolute;
+	inset: 0 auto 0 0;
+	width: 90px;
+	pointer-events: none;
+	border-right: 1px solid #ff4a3daa;
+	background: linear-gradient(90deg, transparent, #ff4a3d26);
+	animation: sweep 6s linear infinite;
+}
+
+/* Dark lines over the bars make them look like segmented displays. */
+.bar { position: relative; display: flex; gap: 2px; height: 10px; background: var(--track); }
+.bar > div { transition: width 0.6s; }
+.bar::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	background: repeating-linear-gradient(90deg, transparent 0 6px, var(--surface) 6px 7px);
+}
+.legend { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 6px; color: var(--muted); }
+
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 2px 12px 2px 0; text-align: left; white-space: nowrap; }
+th:last-child, td:last-child { padding-right: 0; }
+.right { text-align: right; }
+tbody tr:hover { background: #ff4a3d1f; }
+.state::before {
+	content: "";
+	display: inline-block;
+	width: 7px;
+	height: 7px;
+	margin-right: 8px;
+	border: 1px solid var(--accent);
+}
+.state { color: var(--muted); }
+.state.hacking { color: var(--ink); }
+.state.hacking::before {
+	background: var(--accent);
+	box-shadow: 0 0 8px var(--accent);
+	animation: pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes sweep { from { transform: translateX(-100%); } to { transform: translateX(100vw); } }
+@keyframes pulse { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) {
+	.chart::after { display: none; }
+	* { animation: none !important; transition: none !important; }
+}
+`;
