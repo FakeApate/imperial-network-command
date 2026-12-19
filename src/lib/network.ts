@@ -21,11 +21,23 @@ export function gainRoot(ns: NS, host: string): boolean {
 	return ns.hasRootAccess(host);
 }
 
+/** Returns the servers from home to the given one, without home itself. */
+export function findPath(ns: NS, host: string, from = "home", parent?: string): string[] | null {
+	for (const neighbor of ns.scan(from).filter((neighbor) => neighbor !== parent)) {
+		const rest = neighbor === host ? [] : findPath(ns, host, neighbor, from);
+		if (rest) return [neighbor, ...rest];
+	}
+	return null;
+}
+
+/** Returns whether hacking the server would pay off at a sufficient hacking level. */
+export function isProfitable(ns: NS, host: string): boolean {
+	return ns.getServerMaxMoney(host) > 0 && ns.getServerGrowth(host) >= 10;
+}
+
 /** Returns whether hacking the server pays off and our hacking level is high enough for it. */
 export function isTarget(ns: NS, host: string): boolean {
 	return (
-		ns.getServerMaxMoney(host) > 0 &&
-		ns.getServerGrowth(host) >= 10 &&
-		ns.getServerRequiredHackingLevel(host) <= ns.getHackingLevel()
+		isProfitable(ns, host) && ns.getServerRequiredHackingLevel(host) <= ns.getHackingLevel()
 	);
 }

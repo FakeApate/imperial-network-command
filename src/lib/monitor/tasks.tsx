@@ -1,4 +1,4 @@
-import { formatCount, formatPercent, formatRam } from "lib/format";
+import { formatCount, formatPercent, formatRam, formatTime } from "lib/format";
 import { mergeServers, Snapshot, sum, Task } from "lib/monitor/model";
 import { Button, COLORS, getRamParts, StackedBar } from "lib/monitor/parts";
 import React from "lib/react";
@@ -21,11 +21,6 @@ const COLUMNS: Column[] = [
 	{ name: "RAM", getValue: (task) => task.ram, isNumber: true },
 	{ name: "Time", getValue: (task) => task.seconds ?? -1, isNumber: true },
 ];
-
-function formatTime(seconds: number): string {
-	const pad = (value: number) => String(Math.floor(value)).padStart(2, "0");
-	return `${pad(seconds / 3600)}:${pad((seconds / 60) % 60)}:${pad(seconds % 60)}`;
-}
 
 function Meters({ snapshot }: { snapshot: Snapshot }) {
 	const rest = snapshot.servers.slice(METER_COUNT);

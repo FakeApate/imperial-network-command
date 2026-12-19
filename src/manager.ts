@@ -10,6 +10,7 @@ import {
 	SPACING_MS,
 	startBatch,
 } from "lib/batch/jobs";
+import { Landings, readLandings, writeLandings } from "lib/batch/landings";
 import { expandCloud } from "lib/cloud";
 import { recordIncome } from "lib/income";
 import { findServers, gainRoot, isTarget } from "lib/network";
@@ -23,8 +24,6 @@ const MIN_SHARE_THREADS = 1024;
 /** Sharing is only adjusted if it is off by more than this factor. */
 const SHARE_TOLERANCE = 1.5;
 
-/** Port with the landings per target. A game restart empties it and restarts all jobs. */
-const LANDINGS_PORT = 1;
 /** Batches are only started at minimum security, so some are started ahead of their time. */
 const LOOKAHEAD_MS = 3 * BATCH_MS;
 /** A target whose money was not full for this long is out of step and gets prepared again. */
@@ -35,9 +34,6 @@ const BUY_USAGE = 0.8;
 const TICK_MS = 200;
 /** Time between two checks for new servers, purchases and settings. */
 const CHECK_MS = 1000;
-
-/** Times at which the running preparations and batches of each target land. */
-type Landings = Map<string, number[]>;
 
 function sum(values: Iterable<number>): number {
 	return [...values].reduce((total, value) => total + value, 0);
@@ -95,8 +91,8 @@ function updateSharing(ns: NS, sharing: Map<string, number>, settings: Settings)
  */
 function takeOver(ns: NS): Landings {
 	const hosts = ["home", ...findServers(ns)];
-	const saved = ns.peek(LANDINGS_PORT);
-	if (saved === "NULL PORT DATA") {
+	const landings = readLandings(ns);
+	if (!landings) {
 		for (const host of hosts) {
 			for (const script of JOB_SCRIPTS) ns.scriptKill(script, host);
 		}
@@ -108,8 +104,7 @@ function takeOver(ns: NS): Landings {
 			.filter((process) => JOB_SCRIPTS.includes(process.filename))
 			.map((process) => String(process.args[0])),
 	);
-	const landings: [string, number[]][] = JSON.parse(saved);
-	return new Map(landings.filter(([target]) => worked.has(target)));
+	return new Map([...landings].filter(([target]) => worked.has(target)));
 }
 
 /** Returns the part of the RAM that is in use, without sharing. */
@@ -203,8 +198,7 @@ export async function main(ns: NS): Promise<void> {
 		for (const target of targets) {
 			attack(ns, pool, target, landings, lastFull, settings);
 		}
-		ns.clearPort(LANDINGS_PORT);
-		ns.writePort(LANDINGS_PORT, JSON.stringify([...landings]));
+		writeLandings(ns, landings);
 		await ns.sleep(TICK_MS);
 	}
 }

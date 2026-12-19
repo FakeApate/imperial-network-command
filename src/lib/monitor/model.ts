@@ -1,6 +1,7 @@
 import { NS } from "@ns";
+import { readLandings } from "lib/batch/landings";
 import { readIncome } from "lib/income";
-import { findServers, isTarget } from "lib/network";
+import { findPath, findServers, isProfitable, isTarget } from "lib/network";
 import { readSettings, Settings } from "lib/settings";
 
 const SCRIPTS = {
@@ -9,6 +10,17 @@ const SCRIPTS = {
 	Weaken: "lib/batch/weaken.js",
 	Share: "share.js",
 };
+
+/** Servers whose backdoor brings an invitation to a faction. */
+const FACTION_SERVERS = {
+	CSEC: "CyberSec",
+	"avmnite-02h": "NiteSec",
+	"I.I.I.I": "The Black Hand",
+	run4theh111z: "BitRunners",
+	fulcrumassets: "Fulcrum Secret Technologies",
+};
+/** Number of locked targets to show. */
+const LOCKED_COUNT = 3;
 
 /** Kind of script that the manager runs on the servers. */
 export type Worker = keyof typeof SCRIPTS;
@@ -25,6 +37,24 @@ export interface Target {
 	/** Security above the minimum. */
 	extraSecurity: number;
 	threads: Threads;
+	/** Milliseconds until the last running job lands. */
+	remaining: number;
+}
+
+/** A faction server without our backdoor. */
+export interface Backdoor {
+	host: string;
+	faction: string;
+	level: number;
+	/** Terminal commands that install the backdoor. */
+	command: string;
+}
+
+/** A server that becomes a target at a higher hacking level. */
+export interface LockedTarget {
+	host: string;
+	level: number;
+	maxMoney: number;
 }
 
 /** Used RAM per kind of worker in GB. */
@@ -66,6 +96,10 @@ export interface Snapshot {
 	servers: ServerRam[];
 	tasks: Task[];
 	targets: Target[];
+	/** The one with the lowest level first. */
+	backdoors: Backdoor[];
+	/** The one with the lowest level first. */
+	lockedTargets: LockedTarget[];
 	/** Latest messages of the contract solver, or null if it is not running. */
 	contracts: string[] | null;
 	settings: Settings;
@@ -150,11 +184,40 @@ function getThreads(tasks: Task[], target: string): Threads {
 	return threads;
 }
 
+function getBackdoors(ns: NS): Backdoor[] {
+	return Object.entries(FACTION_SERVERS)
+		.filter(([host]) => ns.serverExists(host) && !ns.getServer(host).backdoorInstalled)
+		.map(([host, faction]) => {
+			const path = findPath(ns, host) ?? [];
+			const connects = path.map((step) => `connect ${step}`);
+			return {
+				host,
+				faction,
+				level: ns.getServerRequiredHackingLevel(host),
+				command: ["home", ...connects, "backdoor"].join("; "),
+			};
+		})
+		.sort((a, b) => a.level - b.level);
+}
+
+function getLockedTargets(ns: NS, hosts: string[]): LockedTarget[] {
+	return hosts
+		.filter((host) => isProfitable(ns, host) && !isTarget(ns, host))
+		.map((host) => ({
+			host,
+			level: ns.getServerRequiredHackingLevel(host),
+			maxMoney: ns.getServerMaxMoney(host),
+		}))
+		.sort((a, b) => a.level - b.level)
+		.slice(0, LOCKED_COUNT);
+}
+
 /** Collects the current state of the game. */
 export function takeSnapshot(ns: NS): Snapshot {
 	const hosts = ["home", ...findServers(ns)];
 	const rooted = hosts.filter((host) => ns.hasRootAccess(host));
 	const { tasks, servers } = getTasks(ns, rooted);
+	const landings = readLandings(ns);
 	return {
 		money: ns.getServerMoneyAvailable("home"),
 		income: readIncome(ns),
@@ -172,8 +235,11 @@ export function takeSnapshot(ns: NS): Snapshot {
 				maxMoney: ns.getServerMaxMoney(host),
 				extraSecurity: ns.getServerSecurityLevel(host) - ns.getServerMinSecurityLevel(host),
 				threads: getThreads(tasks, host),
+				remaining: Math.max(0, (landings?.get(host)?.at(-1) ?? 0) - Date.now()),
 			}))
 			.sort((a, b) => b.maxMoney - a.maxMoney),
+		backdoors: getBackdoors(ns),
+		lockedTargets: getLockedTargets(ns, hosts),
 		contracts: ns.isRunning("contracts.js", "home")
 			? ns.getScriptLogs("contracts.js", "home").slice(-3)
 			: null,

@@ -30,3 +30,10 @@ export function formatRam(value: number, digits = 1): string {
 export function formatPercent(value: number): string {
 	return `${(value * 100).toFixed(0)}%`;
 }
+
+/** Formats a duration as hours, minutes and seconds, without hours if there are none. */
+export function formatTime(seconds: number): string {
+	const pad = (value: number) => String(Math.floor(value)).padStart(2, "0");
+	const minutes = `${pad((seconds / 60) % 60)}:${pad(seconds % 60)}`;
+	return seconds < 3600 ? minutes : `${pad(seconds / 3600)}:${minutes}`;
+}
