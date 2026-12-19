@@ -7,6 +7,8 @@ export const MONITOR_STYLE = `
 	--line: #4a1c18;
 	--track: #211110;
 	--surface: #0a0607;
+	/* Size of a display cell with the dark line after it. */
+	--cell: 7px;
 	color-scheme: dark;
 	scrollbar-color: var(--line) var(--surface);
 }
@@ -78,15 +80,14 @@ button[aria-pressed="true"] { background: var(--accent); color: #000; font-weigh
 	position: relative;
 	display: flex;
 	gap: 3px;
-	height: 98px;
+	height: calc(14 * var(--cell));
 	margin-top: 8px;
 	overflow: hidden;
 }
 .chart > div { flex: 1; display: flex; align-items: flex-end; background: var(--track); }
 .chart > div > div {
 	width: 100%;
-	background: linear-gradient(0deg, #8f1d15, var(--accent)) 0 100% / 100% 98px no-repeat;
-	transition: height 0.4s;
+	background: linear-gradient(0deg, #8f1d15, var(--accent)) 0 100% / 100% calc(14 * var(--cell)) no-repeat;
 }
 .chart > div:hover { filter: brightness(1.5); }
 .chart::before {
@@ -95,7 +96,7 @@ button[aria-pressed="true"] { background: var(--accent); color: #000; font-weigh
 	inset: 0;
 	z-index: 1;
 	pointer-events: none;
-	background: repeating-linear-gradient(0deg, transparent 0 5px, #120a0a 5px 7px);
+	background: repeating-linear-gradient(0deg, #120a0a 0 2px, transparent 2px var(--cell));
 }
 .chart::after {
 	content: "";
@@ -108,15 +109,22 @@ button[aria-pressed="true"] { background: var(--accent); color: #000; font-weigh
 	animation: sweep 6s linear infinite;
 }
 
-/* Dark lines over the bars make them look like segmented displays. */
-.bar { position: relative; display: flex; gap: 2px; height: 10px; background: var(--track); }
-.bar > div { transition: width 0.6s; }
+/* Bars are whole cells long, the dark lines over them separate the cells. */
+.bar {
+	position: relative;
+	display: flex;
+	width: round(down, 100%, var(--cell));
+	height: 10px;
+	overflow: hidden;
+	background: var(--track);
+}
+.bar > div { flex-shrink: 0; }
 .bar::after {
 	content: "";
 	position: absolute;
 	inset: 0;
 	pointer-events: none;
-	background: repeating-linear-gradient(90deg, transparent 0 6px, var(--surface) 6px 7px);
+	background: repeating-linear-gradient(90deg, transparent 0 6px, #120a0a 6px var(--cell));
 }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 6px; color: var(--muted); }
 

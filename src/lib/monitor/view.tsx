@@ -93,7 +93,11 @@ function StackedBar({ parts, max }: { parts: Part[]; max: number }) {
 					<div
 						key={name}
 						title={name}
-						style={{ width: `${(value / max) * 100}%`, background: color }}
+						style={{
+							// Whole cells only, and at least one to show that there is something.
+							width: `max(var(--cell), round(${(value / max) * 100}%, var(--cell)))`,
+							background: color,
+						}}
 					/>
 				))}
 		</div>
@@ -141,7 +145,7 @@ function Income({ income, format }: { income: number[]; format: Format }) {
 			<div className="chart">
 				{columns.map((value, i) => (
 					<div key={i} title={`$${format.number(value)}/s`}>
-						<div style={{ height: `${(value / max) * 100}%` }} />
+						<div style={{ height: `round(${(value / max) * 100}%, var(--cell))` }} />
 					</div>
 				))}
 			</div>
