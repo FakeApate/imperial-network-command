@@ -43,10 +43,6 @@ function handle(ns: NS, action: Action): void {
 		writeSettings(ns, { ...readSettings(ns), ...action.settings });
 		return;
 	}
-	if (action.type === "kill") {
-		for (const pid of action.pids) ns.kill(pid);
-		return;
-	}
 	ns.scriptKill(action.script, "home");
 	if (ns.run(action.script) === 0) ns.tprint(`ERROR: Could not start ${action.script}`);
 }

@@ -170,7 +170,6 @@ input:focus-visible { outline: 1px solid var(--accent); }
 .tasks th button { padding: 2px 6px; margin-left: -6px; border-color: transparent; background: none; color: var(--muted); }
 .tasks th.right button { margin: 0 -6px 0 0; }
 .tasks th button[aria-pressed="true"] { background: var(--accent); color: #000; }
-.tasks td button { padding: 0 8px; }
 .tasks td:nth-child(2) { max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
 
 @keyframes sweep { from { transform: translateX(-100%); } to { transform: translateX(100vw); } }

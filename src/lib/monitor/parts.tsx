@@ -14,8 +14,7 @@ export const COLORS = {
 /** What the user asked for by clicking a button. */
 export type Action =
 	| { type: "change"; settings: Partial<Settings> }
-	| { type: "restart"; script: string }
-	| { type: "kill"; pids: number[] };
+	| { type: "restart"; script: string };
 
 /** Receives the clicks of the user. */
 export type Dispatch = (action: Action) => void;

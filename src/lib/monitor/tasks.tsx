@@ -1,6 +1,6 @@
 import { formatCount, formatPercent, formatRam } from "lib/format";
 import { mergeServers, Snapshot, sum, Task } from "lib/monitor/model";
-import { Button, COLORS, Dispatch, getRamParts, StackedBar } from "lib/monitor/parts";
+import { Button, COLORS, getRamParts, StackedBar } from "lib/monitor/parts";
 import React from "lib/react";
 
 /** Servers with their own meter, home and the cloud servers. The others share one. */
@@ -46,26 +46,8 @@ function Meters({ snapshot }: { snapshot: Snapshot }) {
 	);
 }
 
-/** Kills on the second click, so that a wrong click does no harm. */
-function KillButton({ task, dispatch }: { task: Task; dispatch: Dispatch }) {
-	const [isSure, setIsSure] = React.useState(false);
-	return (
-		<span onMouseLeave={() => setIsSure(false)}>
-			<Button
-				label={isSure ? "Sure?" : "Kill"}
-				active={isSure}
-				onClick={() => {
-					if (isSure) dispatch({ type: "kill", pids: task.pids });
-					setIsSure(!isSure);
-				}}
-			/>
-		</span>
-	);
-}
-
 /** Shows the RAM of the servers and all running scripts, similar to htop. */
-export function TasksPage(props: { snapshot: Snapshot; dispatch: Dispatch }) {
-	const { snapshot, dispatch } = props;
+export function TasksPage({ snapshot }: { snapshot: Snapshot }) {
 	const [sort, setSort] = React.useState({ column: "RAM", isDescending: true });
 	const [filter, setFilter] = React.useState("");
 	const column = COLUMNS.find((column) => column.name === sort.column) ?? COLUMNS[0];
@@ -111,7 +93,6 @@ export function TasksPage(props: { snapshot: Snapshot; dispatch: Dispatch }) {
 									/>
 								</th>
 							))}
-							<th></th>
 						</tr>
 					</thead>
 					<tbody>
@@ -127,9 +108,6 @@ export function TasksPage(props: { snapshot: Snapshot; dispatch: Dispatch }) {
 								<td className="right">{formatRam(task.ram, 1)}</td>
 								<td className="right">
 									{task.seconds === null ? "-" : formatTime(task.seconds)}
-								</td>
-								<td className="right">
-									<KillButton task={task} dispatch={dispatch} />
 								</td>
 							</tr>
 						))}
