@@ -6,6 +6,7 @@ import { Settings } from "lib/settings";
 
 const BATCH_OPTIONS = [500, 1000, 1500, 2500, 4000];
 const SHARE_OPTIONS = [0.1, 0.25, 0.5, 0.75, 1];
+const TRAIN_OPTIONS = [0, 0.25, 0.5, 0.75, 0.9];
 const BUDGET_OPTIONS = [0.01, 0.05, 0.1, 0.25, 0.5];
 
 /** Changes all settings of the manager. */
@@ -38,7 +39,7 @@ export function SettingsPage(props: { snapshot: Snapshot; dispatch: Dispatch }) 
 				</div>
 			</div>
 			<div className="panel">
-				<div className="label">Sharing</div>
+				<div className="label">Idle RAM</div>
 				<div className="setting">
 					<p>Raises the reputation gain from faction work.</p>
 					<Choice
@@ -57,6 +58,16 @@ export function SettingsPage(props: { snapshot: Snapshot; dispatch: Dispatch }) 
 						value={settings.sharePart}
 						format={formatPercent}
 						onChange={(sharePart) => change({ sharePart })}
+					/>
+				</div>
+				<div className="setting">
+					<p>Part of the idle RAM that raises our hacking level. Sharing comes first.</p>
+					<Choice
+						label="Idle RAM to train"
+						options={TRAIN_OPTIONS}
+						value={settings.trainPart}
+						format={formatPercent}
+						onChange={(trainPart) => change({ trainPart })}
 					/>
 				</div>
 			</div>

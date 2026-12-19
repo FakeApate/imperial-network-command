@@ -9,6 +9,7 @@ const SCRIPTS = {
 	Grow: "lib/batch/grow.js",
 	Weaken: "lib/batch/weaken.js",
 	Share: "share.js",
+	Train: "lib/batch/train.js",
 };
 
 /** Servers whose backdoor brings an invitation to a faction. */
@@ -120,6 +121,7 @@ export function mergeServers(name: string, servers: ServerRam[]): ServerRam {
 			Grow: add("Grow"),
 			Weaken: add("Weaken"),
 			Share: add("Share"),
+			Train: add("Train"),
 			Other: add("Other"),
 		},
 		maxRam: sum(servers.map((server) => server.maxRam)),
@@ -127,7 +129,7 @@ export function mergeServers(name: string, servers: ServerRam[]): ServerRam {
 }
 
 function noThreads(): Threads {
-	return { Hack: 0, Grow: 0, Weaken: 0, Share: 0 };
+	return { Hack: 0, Grow: 0, Weaken: 0, Share: 0, Train: 0 };
 }
 
 /** Lists the running scripts. Jobs of the same kind and target become one task. */
@@ -136,7 +138,7 @@ function getTasks(ns: NS, hosts: string[]): { tasks: Task[]; servers: ServerRam[
 	const tasks = new Map<string, Task>();
 	const jobHosts = new Map<string, Set<string>>();
 	const servers = hosts.map((host) => {
-		const ram: RamUse = { Hack: 0, Grow: 0, Weaken: 0, Share: 0, Other: 0 };
+		const ram: RamUse = { Hack: 0, Grow: 0, Weaken: 0, Share: 0, Train: 0, Other: 0 };
 		for (const { filename, threads, args, pid } of ns.ps(host)) {
 			const worker = WORKERS.find((name) => SCRIPTS[name] === filename) ?? "Other";
 			const perThread = ramPerThread.get(filename) ?? ns.getScriptRam(filename, host);
@@ -179,7 +181,8 @@ function getTasks(ns: NS, hosts: string[]): { tasks: Task[]; servers: ServerRam[
 function getThreads(tasks: Task[], target: string): Threads {
 	const threads = noThreads();
 	for (const task of tasks) {
-		if (task.worker !== "Other" && task.detail === target) threads[task.worker] += task.threads;
+		if (task.worker === "Other" || task.worker === "Train") continue;
+		if (task.detail === target) threads[task.worker] += task.threads;
 	}
 	return threads;
 }

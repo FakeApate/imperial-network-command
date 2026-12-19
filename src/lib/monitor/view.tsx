@@ -105,7 +105,7 @@ function Income({ income }: { income: number[] }) {
 }
 
 function Targets({ targets }: { targets: Target[] }) {
-	const workers = WORKERS.filter((name) => name !== "Share");
+	const workers = WORKERS.filter((name) => name !== "Share" && name !== "Train");
 	const countAll = (target: Target) => sum(workers.map((name) => target.threads[name]));
 	const maxThreads = Math.max(1, ...targets.map(countAll));
 	return (
