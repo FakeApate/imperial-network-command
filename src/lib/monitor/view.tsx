@@ -164,11 +164,32 @@ function Targets({ targets }: { targets: Target[] }) {
 	);
 }
 
+/** Price of a flight to another city. */
+const TRAVEL_COST = 200e3;
+
 function NextSteps({ snapshot }: { snapshot: Snapshot }) {
-	const { backdoors, lockedTargets, hackingLevel } = snapshot;
+	const { backdoors, lockedTargets, hackingLevel, money, casinoLeft, noodles } = snapshot;
+	const canTravel = money >= TRAVEL_COST;
 	return (
 		<div className="panel">
 			<div className="label">Next steps</div>
+			{casinoLeft > 0 && (
+				<div className="step">
+					<span className={`state ${canTravel ? "hacking" : "waiting"}`}>
+						{canTravel ? "ready" : `$${formatNumber(TRAVEL_COST, 0)}`}
+					</span>
+					<span>
+						Win ${formatNumber(casinoLeft, 1)} in the Aevum casino
+						{canTravel && <code>node build/roulette.js</code>}
+					</span>
+				</div>
+			)}
+			{noodles && (
+				<div className="step">
+					<span className="state hacking">ready</span>
+					<span>Eat noodles once in New Tokyo for a permanent bonus</span>
+				</div>
+			)}
 			{backdoors.map(({ host, faction, level, command }) => (
 				<div className="step" key={host}>
 					<span className={`state ${level <= hackingLevel ? "hacking" : "waiting"}`}>

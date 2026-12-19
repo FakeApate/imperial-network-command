@@ -20,6 +20,8 @@ const FACTION_SERVERS = {
 	run4theh111z: "BitRunners",
 	fulcrumassets: "Fulcrum Secret Technologies",
 };
+/** The casino bans the player above these winnings, until augmentations are installed. */
+const CASINO_LIMIT = 1e10;
 /** Number of locked targets to show. */
 const LOCKED_COUNT = 3;
 
@@ -97,6 +99,10 @@ export interface Snapshot {
 	servers: ServerRam[];
 	tasks: Task[];
 	targets: Target[];
+	/** Money that the casino still pays before it bans the player. */
+	casinoLeft: number;
+	/** Whether eating noodles brings a permanent bonus, it needs a Source-File. */
+	noodles: boolean;
 	/** The one with the lowest level first. */
 	backdoors: Backdoor[];
 	/** The one with the lowest level first. */
@@ -241,6 +247,9 @@ export function takeSnapshot(ns: NS): Snapshot {
 				remaining: Math.max(0, (landings?.get(host)?.at(-1) ?? 0) - Date.now()),
 			}))
 			.sort((a, b) => b.maxMoney - a.maxMoney),
+		casinoLeft: Math.max(0, CASINO_LIMIT - ns.getMoneySources().sinceInstall.casino),
+		// shortcut: ns cannot tell if they were eaten, so this stays once it is true.
+		noodles: ns.getResetInfo().ownedSF.size > 0,
 		backdoors: getBackdoors(ns),
 		lockedTargets: getLockedTargets(ns, hosts),
 		contracts: ns.isRunning("contracts.js", "home")
