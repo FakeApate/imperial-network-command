@@ -20,3 +20,12 @@ export function gainRoot(ns: NS, host: string): boolean {
 	}
 	return ns.hasRootAccess(host);
 }
+
+/** Returns whether hacking the server pays off and our hacking level is high enough for it. */
+export function isTarget(ns: NS, host: string): boolean {
+	return (
+		ns.getServerMaxMoney(host) > 0 &&
+		ns.getServerGrowth(host) >= 10 &&
+		ns.getServerRequiredHackingLevel(host) <= ns.getHackingLevel()
+	);
+}

@@ -134,6 +134,7 @@ tbody tr:hover { background: #ff4a3d1f; }
 	border: 1px solid var(--accent);
 }
 .state { color: var(--muted); }
+.state.waiting::before { border-color: var(--line); }
 .state.hacking { color: var(--ink); }
 .state.hacking::before {
 	background: var(--accent);
