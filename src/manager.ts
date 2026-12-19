@@ -1,4 +1,5 @@
 import { NS } from "@ns";
+import { expandCloud } from "lib/cloud";
 import { findServers, gainRoot } from "lib/network";
 
 const HACK = "lib/batch/hack.js";
@@ -123,13 +124,19 @@ function rate(ns: NS, target: string): number {
 
 /**
  * Uses all rooted servers, cloud servers and home to hack the best targets in batches.
+ * Spends part of the money on more cloud servers.
  * All jobs of a round start together, so a rising hacking level cannot change their order.
  */
 export async function main(ns: NS): Promise<void> {
 	ns.disableLog("ALL");
 	const ready = new Set(["home"]);
 	const busyUntil = new Map<string, number>();
+	// Jobs of an earlier manager would land in the middle of the new batches.
+	for (const host of ["home", ...findServers(ns)]) {
+		for (const script of [HACK, GROW, WEAKEN]) ns.scriptKill(script, host);
+	}
 	while (true) {
+		expandCloud(ns);
 		const rooted = findServers(ns).filter((host) => gainRoot(ns, host));
 		for (const host of rooted.filter((host) => !ready.has(host))) {
 			ns.scriptKill("hack.js", host);
