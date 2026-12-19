@@ -12,6 +12,8 @@ export interface Settings {
 	share: boolean;
 	/** Part of the idle RAM that is shared. */
 	sharePart: number;
+	/** Part of the idle RAM that trains our hacking skill. Sharing comes first. */
+	trainPart: number;
 	/** Whether cloud servers are bought and upgraded. */
 	buyServers: boolean;
 	/** Largest part of the money that a single purchase may cost. */
@@ -22,7 +24,8 @@ const DEFAULTS: Settings = {
 	steal: 0.25,
 	maxBatches: 1500,
 	share: true,
-	sharePart: 0.5,
+	sharePart: 0.1,
+	trainPart: 0.75,
 	buyServers: true,
 	buyBudget: 0.1,
 };
@@ -32,6 +35,7 @@ const LIMITS: Partial<Record<keyof Settings, [number, number]>> = {
 	steal: [0.01, 0.9],
 	maxBatches: [1, 10_000],
 	sharePart: [0.01, 1],
+	trainPart: [0, 1],
 	buyBudget: [0.01, 1],
 };
 

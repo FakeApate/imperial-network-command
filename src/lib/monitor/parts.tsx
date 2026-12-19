@@ -8,6 +8,7 @@ export const COLORS = {
 	Grow: "#d08f25",
 	Weaken: "#a83f78",
 	Share: "#8a7fd0",
+	Train: "#3f9b7a",
 	Other: "#8c7a76",
 };
 
