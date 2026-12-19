@@ -18,7 +18,9 @@ function solveAll(ns: NS, hosts: string[]): void {
 			const reward = contract.submit(solve(contract.data));
 			const time = Math.round(performance.now() - started);
 			if (reward) {
-				ns.tprint(`${contract.type} on ${host}, ${time} ms: ${reward}`);
+				const message = `${contract.type} on ${host}, ${time} ms: ${reward}`;
+				ns.tprint(message);
+				ns.print(message);
 			} else {
 				broken.add(contract.type);
 				ns.tprint(`ERROR: Wrong answer for ${contract.type} on ${host} (${file})`);
