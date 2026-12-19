@@ -1,17 +1,11 @@
-import { NS } from "@ns";
+import { formatCount, formatNumber, formatPercent, formatRam } from "lib/format";
 import { BAR_COUNT, BAR_MS } from "lib/income";
-import { Snapshot, sum, Target, WORKERS } from "lib/monitor/model";
+import { mergeServers, Snapshot, sum, Target, WORKERS } from "lib/monitor/model";
+import { Button, COLORS, Dispatch, getRamParts, StackedBar } from "lib/monitor/parts";
+import { TasksPage } from "lib/monitor/tasks";
 import React from "lib/react";
 import { Settings } from "lib/settings";
 
-/** The colors are tested for color blindness on the dark background. */
-const COLORS = {
-	Hack: "#dc3024",
-	Grow: "#d08f25",
-	Weaken: "#a83f78",
-	Share: "#8a7fd0",
-	Other: "#8c7a76",
-};
 const MONEY_COLOR = "#d9c3be";
 const STEAL_OPTIONS = [0.1, 0.25, 0.5, 0.75, 0.9];
 const RESTARTS = [
@@ -19,31 +13,9 @@ const RESTARTS = [
 	{ name: "Contract solver", script: "contracts.js" },
 ];
 
-/** What the user asked for by clicking a button. */
-export type Action =
-	| { type: "change"; settings: Partial<Settings> }
-	| { type: "restart"; script: string };
-
-type Dispatch = (action: Action) => void;
-type Format = NS["format"];
-
-interface Part {
-	name: string;
-	value: number;
-	color: string;
-}
-
 function getState({ threads }: Target): "hacking" | "preparing" | "waiting" {
 	if (threads.Hack > 0) return "hacking";
 	return threads.Grow + threads.Weaken > 0 ? "preparing" : "waiting";
-}
-
-function Button(props: { label: string; active?: boolean; onClick: () => void }) {
-	return (
-		<button aria-pressed={props.active} onClick={props.onClick}>
-			{props.label}
-		</button>
-	);
 }
 
 function Controls({ settings, dispatch }: { settings: Settings; dispatch: Dispatch }) {
@@ -84,47 +56,23 @@ function Controls({ settings, dispatch }: { settings: Settings; dispatch: Dispat
 	);
 }
 
-function StackedBar({ parts, max }: { parts: Part[]; max: number }) {
-	return (
-		<div className="bar">
-			{parts
-				.filter((part) => part.value > 0)
-				.map(({ name, value, color }) => (
-					<div
-						key={name}
-						title={name}
-						style={{
-							// Whole cells only, and at least one to show that there is something.
-							width: `max(var(--cell), round(${(value / max) * 100}%, var(--cell)))`,
-							background: color,
-						}}
-					/>
-				))}
-		</div>
-	);
-}
-
-function Ram({ snapshot, format }: { snapshot: Snapshot; format: Format }) {
-	const { ram, maxRam: max } = snapshot;
-	const parts = ([...WORKERS, "Other"] as const).map((name) => ({
-		name,
-		value: ram[name],
-		color: COLORS[name],
-	}));
+function Ram({ snapshot }: { snapshot: Snapshot }) {
+	const { ram, maxRam: max } = mergeServers("all", snapshot.servers);
+	const parts = getRamParts(ram);
 	const used = sum(parts.map((part) => part.value));
 	return (
 		<div className="panel">
 			<div className="row label" style={{ marginBottom: 6 }}>
 				<span>RAM</span>
 				<span>
-					{format.ram(used, 1)} of {format.ram(max, 1)} used
+					{formatRam(used, 1)} of {formatRam(max, 1)} used
 				</span>
 			</div>
 			<StackedBar parts={parts} max={max} />
 			<div className="legend">
 				{parts.map(({ name, value, color }) => (
 					<span key={name}>
-						<span style={{ color }}>&#9632;</span> {name} {format.ram(value, 1)}
+						<span style={{ color }}>&#9632;</span> {name} {formatRam(value, 1)}
 					</span>
 				))}
 			</div>
@@ -132,7 +80,7 @@ function Ram({ snapshot, format }: { snapshot: Snapshot; format: Format }) {
 	);
 }
 
-function Income({ income, format }: { income: number[]; format: Format }) {
+function Income({ income }: { income: number[] }) {
 	const max = Math.max(1, ...income);
 	const columns = [...Array<number>(BAR_COUNT - income.length).fill(0), ...income];
 	const minutes = (BAR_COUNT * BAR_MS) / 60_000;
@@ -140,11 +88,11 @@ function Income({ income, format }: { income: number[]; format: Format }) {
 		<div className="panel">
 			<div className="row label">
 				<span>Hacking income, last {minutes} minutes</span>
-				<span>Peak ${format.number(max)}/s</span>
+				<span>Peak ${formatNumber(max)}/s</span>
 			</div>
 			<div className="chart">
 				{columns.map((value, i) => (
-					<div key={i} title={`$${format.number(value)}/s`}>
+					<div key={i} title={`$${formatNumber(value)}/s`}>
 						<div style={{ height: `round(${(value / max) * 100}%, var(--cell))` }} />
 					</div>
 				))}
@@ -153,7 +101,7 @@ function Income({ income, format }: { income: number[]; format: Format }) {
 	);
 }
 
-function Targets({ targets, format }: { targets: Target[]; format: Format }) {
+function Targets({ targets }: { targets: Target[] }) {
 	const workers = WORKERS.filter((name) => name !== "Share");
 	const countAll = (target: Target) => sum(workers.map((name) => target.threads[name]));
 	const maxThreads = Math.max(1, ...targets.map(countAll));
@@ -185,8 +133,8 @@ function Targets({ targets, format }: { targets: Target[]; format: Format }) {
 								/>
 							</td>
 							<td className="right">
-								{format.percent(target.money / target.maxMoney, 0)} of $
-								{format.number(target.maxMoney, 1)}
+								{formatPercent(target.money / target.maxMoney)} of $
+								{formatNumber(target.maxMoney, 1)}
 							</td>
 							<td className="right">+{target.extraSecurity.toFixed(1)}</td>
 							<td>
@@ -200,7 +148,7 @@ function Targets({ targets, format }: { targets: Target[]; format: Format }) {
 								/>
 							</td>
 							<td className="right">
-								{format.number(countAll(target), 1, 1000, true)}
+								{formatCount(countAll(target))}
 							</td>
 						</tr>
 					))}
@@ -210,28 +158,24 @@ function Targets({ targets, format }: { targets: Target[]; format: Format }) {
 	);
 }
 
-/** The whole monitor window. It only knows the snapshot and reports clicks to dispatch. */
-export function MonitorView(props: { snapshot: Snapshot; format: Format; dispatch: Dispatch }) {
-	const { snapshot, format, dispatch } = props;
+interface PageProps {
+	snapshot: Snapshot;
+	dispatch: Dispatch;
+}
+
+function OverviewPage(props: PageProps) {
+	const { snapshot, dispatch } = props;
 	const { income, targets, contracts } = snapshot;
-	const hacking = targets.filter((target) => getState(target) === "hacking").length;
-	const preparing = targets.filter((target) => getState(target) === "preparing").length;
 	const averageIncome = sum(income) / Math.max(1, income.length);
 	const facts = [
-		["Money", `$${format.number(snapshot.money)}`],
-		["Income", `$${format.number(averageIncome)}/s`],
+		["Money", `$${formatNumber(snapshot.money)}`],
+		["Income", `$${formatNumber(averageIncome)}/s`],
 		["Hacking", String(snapshot.hackingLevel)],
 		["Rooted", `${snapshot.rootedServers}/${snapshot.allServers}`],
-		["Share boost", `+${format.number((snapshot.sharePower - 1) * 100, 1)}%`],
+		["Share boost", `+${formatNumber((snapshot.sharePower - 1) * 100, 1)}%`],
 	];
 	return (
 		<>
-			<header>
-				<b>Imperial Network Command</b>
-				<span>
-					{hacking} targets under attack, {preparing} in preparation
-				</span>
-			</header>
 			<div className="panel row">
 				{facts.map(([name, value]) => (
 					<div key={name}>
@@ -241,9 +185,9 @@ export function MonitorView(props: { snapshot: Snapshot; format: Format; dispatc
 				))}
 			</div>
 			<Controls settings={snapshot.settings} dispatch={dispatch} />
-			<Income income={income} format={format} />
-			<Ram snapshot={snapshot} format={format} />
-			<Targets targets={targets} format={format} />
+			<Income income={income} />
+			<Ram snapshot={snapshot} />
+			<Targets targets={targets} />
 			<div className="panel">
 				<div className="label">Latest coding contracts</div>
 				{!contracts && <div>The solver is not running</div>}
@@ -252,6 +196,37 @@ export function MonitorView(props: { snapshot: Snapshot; format: Format; dispatc
 					<div key={i}>{message}</div>
 				))}
 			</div>
+		</>
+	);
+}
+
+const PAGES = { Overview: OverviewPage, Tasks: TasksPage };
+
+/** The whole monitor window. It only knows the snapshot and reports clicks to dispatch. */
+export function MonitorView(props: PageProps) {
+	const [page, setPage] = React.useState<keyof typeof PAGES>("Overview");
+	const Page = PAGES[page];
+	const states = props.snapshot.targets.map(getState);
+	const count = (state: string) => states.filter((other) => other === state).length;
+	return (
+		<>
+			<header>
+				<b>Imperial Network Command</b>
+				<nav>
+					{(Object.keys(PAGES) as (keyof typeof PAGES)[]).map((name) => (
+						<Button
+							key={name}
+							label={name}
+							active={name === page}
+							onClick={() => setPage(name)}
+						/>
+					))}
+				</nav>
+				<span>
+					{count("hacking")} targets under attack, {count("preparing")} in preparation
+				</span>
+			</header>
+			<Page {...props} />
 		</>
 	);
 }

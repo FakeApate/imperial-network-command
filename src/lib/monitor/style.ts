@@ -31,12 +31,14 @@ header, .label, th, button {
 }
 header {
 	display: flex;
+	align-items: center;
 	justify-content: space-between;
 	margin-bottom: 12px;
 	padding-bottom: 8px;
 	border-bottom: 1px solid var(--accent);
 	color: var(--accent);
 }
+nav { display: flex; gap: 4px; }
 header b { letter-spacing: 0.3em; }
 .label, th { color: var(--muted); font-weight: normal; }
 .row { display: flex; justify-content: space-between; align-items: center; }
@@ -149,6 +151,27 @@ tbody tr:hover { background: #ff4a3d1f; }
 	box-shadow: 0 0 8px var(--accent);
 	animation: pulse 1.6s ease-in-out infinite;
 }
+
+.meters { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 24px; }
+.meter { display: grid; grid-template-columns: 70px 1fr 120px; align-items: center; gap: 8px; }
+.meter > span:last-child { text-align: right; color: var(--muted); }
+input {
+	flex: 1;
+	max-width: 320px;
+	padding: 5px 10px;
+	font: inherit;
+	color: var(--ink);
+	background: var(--track);
+	border: 1px solid var(--line);
+}
+input::placeholder { color: var(--muted); }
+input:focus-visible { outline: 1px solid var(--accent); }
+.tasks th { padding-bottom: 6px; }
+.tasks th button { padding: 2px 6px; margin-left: -6px; border-color: transparent; background: none; color: var(--muted); }
+.tasks th.right button { margin: 0 -6px 0 0; }
+.tasks th button[aria-pressed="true"] { background: var(--accent); color: #000; }
+.tasks td button { padding: 0 8px; }
+.tasks td:nth-child(2) { max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
 
 @keyframes sweep { from { transform: translateX(-100%); } to { transform: translateX(100vw); } }
 @keyframes pulse { 50% { opacity: 0.35; } }

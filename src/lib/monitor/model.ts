@@ -27,6 +27,31 @@ export interface Target {
 	threads: Threads;
 }
 
+/** Used RAM per kind of worker in GB. */
+export type RamUse = Record<Worker | "Other", number>;
+
+/** RAM of one server. */
+export interface ServerRam {
+	host: string;
+	ram: RamUse;
+	maxRam: number;
+}
+
+/** A running script, or all jobs of one kind that work on the same target. */
+export interface Task {
+	script: string;
+	worker: Worker | "Other";
+	/** Target of the jobs, or the arguments of any other script. */
+	detail: string;
+	/** Server that runs the script, or the number of servers for jobs. */
+	host: string;
+	pids: number[];
+	threads: number;
+	ram: number;
+	/** Running time, or null for jobs because each has its own. */
+	seconds: number | null;
+}
+
 /** Everything the monitor shows at one moment. */
 export interface Snapshot {
 	money: number;
@@ -37,9 +62,9 @@ export interface Snapshot {
 	allServers: number;
 	/** Reputation gain multiplier from sharing. */
 	sharePower: number;
-	/** Used RAM per kind of worker in GB. */
-	ram: Record<Worker | "Other", number>;
-	maxRam: number;
+	/** Servers with RAM, home and cloud servers first. */
+	servers: ServerRam[];
+	tasks: Task[];
 	targets: Target[];
 	/** Latest messages of the contract solver, or null if it is not running. */
 	contracts: string[] | null;
@@ -51,40 +76,85 @@ export function sum(values: number[]): number {
 	return values.reduce((total, value) => total + value, 0);
 }
 
+/** Adds up the RAM of several servers under a new name. */
+export function mergeServers(name: string, servers: ServerRam[]): ServerRam {
+	const add = (worker: Worker | "Other") => sum(servers.map((server) => server.ram[worker]));
+	return {
+		host: name,
+		ram: {
+			Hack: add("Hack"),
+			Grow: add("Grow"),
+			Weaken: add("Weaken"),
+			Share: add("Share"),
+			Other: add("Other"),
+		},
+		maxRam: sum(servers.map((server) => server.maxRam)),
+	};
+}
+
 function noThreads(): Threads {
 	return { Hack: 0, Grow: 0, Weaken: 0, Share: 0 };
 }
 
-/** Adds up the worker threads of all servers, in total and per target. */
-function countWorkers(ns: NS, hosts: string[]): { total: Threads; targets: Map<string, Threads> } {
-	const total = noThreads();
-	const targets = new Map<string, Threads>();
-	for (const { filename, threads, args } of hosts.flatMap((host) => ns.ps(host))) {
-		const worker = WORKERS.find((name) => SCRIPTS[name] === filename);
-		if (!worker) continue;
-		total[worker] += threads;
-		if (worker === "Share") continue;
-		const target = String(args[0]);
-		const counts = targets.get(target) ?? noThreads();
-		counts[worker] += threads;
-		targets.set(target, counts);
+/** Lists the running scripts. Jobs of the same kind and target become one task. */
+function getTasks(ns: NS, hosts: string[]): { tasks: Task[]; servers: ServerRam[] } {
+	const ramPerThread = new Map<string, number>();
+	const tasks = new Map<string, Task>();
+	const jobHosts = new Map<string, Set<string>>();
+	const servers = hosts.map((host) => {
+		const ram: RamUse = { Hack: 0, Grow: 0, Weaken: 0, Share: 0, Other: 0 };
+		for (const { filename, threads, args, pid } of ns.ps(host)) {
+			const worker = WORKERS.find((name) => SCRIPTS[name] === filename) ?? "Other";
+			const perThread = ramPerThread.get(filename) ?? ns.getScriptRam(filename, host);
+			ramPerThread.set(filename, perThread);
+			ram[worker] += threads * perThread;
+
+			const isJob = worker !== "Other" && worker !== "Share";
+			const detail = isJob ? String(args[0]) : args.join(" ");
+			const key = isJob ? `${worker} ${detail}` : String(pid);
+			const task = tasks.get(key) ?? {
+				script: filename,
+				worker,
+				detail,
+				host,
+				pids: [],
+				threads: 0,
+				ram: 0,
+				seconds: isJob ? null : (ns.getRunningScript(pid)?.onlineRunningTime ?? 0),
+			};
+			task.pids.push(pid);
+			task.threads += threads;
+			task.ram += threads * perThread;
+			tasks.set(key, task);
+			if (!isJob) continue;
+			const used = jobHosts.get(key) ?? new Set();
+			jobHosts.set(key, used.add(host));
+			task.host = used.size === 1 ? host : `${used.size} servers`;
+		}
+		return { host, ram, maxRam: ns.getServerMaxRam(host) };
+	});
+	const own = new Set(["home", ...ns.cloud.getServerNames()]);
+	return {
+		tasks: [...tasks.values()],
+		servers: servers
+			.filter((server) => server.maxRam > 0)
+			.sort((a, b) => Number(own.has(b.host)) - Number(own.has(a.host))),
+	};
+}
+
+function getThreads(tasks: Task[], target: string): Threads {
+	const threads = noThreads();
+	for (const task of tasks) {
+		if (task.worker !== "Other" && task.detail === target) threads[task.worker] += task.threads;
 	}
-	return { total, targets };
+	return threads;
 }
 
 /** Collects the current state of the game. */
 export function takeSnapshot(ns: NS): Snapshot {
 	const hosts = ["home", ...findServers(ns)];
 	const rooted = hosts.filter((host) => ns.hasRootAccess(host));
-	const { total, targets } = countWorkers(ns, rooted);
-	const getRam = (worker: Worker) => total[worker] * ns.getScriptRam(SCRIPTS[worker]);
-	const ram = {
-		Hack: getRam("Hack"),
-		Grow: getRam("Grow"),
-		Weaken: getRam("Weaken"),
-		Share: getRam("Share"),
-	};
-	const usedRam = sum(rooted.map((host) => ns.getServerUsedRam(host)));
+	const { tasks, servers } = getTasks(ns, rooted);
 	return {
 		money: ns.getServerMoneyAvailable("home"),
 		income: readIncome(ns),
@@ -92,8 +162,8 @@ export function takeSnapshot(ns: NS): Snapshot {
 		rootedServers: rooted.length,
 		allServers: hosts.length,
 		sharePower: ns.getSharePower(),
-		ram: { ...ram, Other: Math.max(0, usedRam - sum(Object.values(ram))) },
-		maxRam: sum(rooted.map((host) => ns.getServerMaxRam(host))),
+		servers,
+		tasks,
 		targets: rooted
 			.filter((host) => isTarget(ns, host))
 			.map((host) => ({
@@ -101,7 +171,7 @@ export function takeSnapshot(ns: NS): Snapshot {
 				money: ns.getServerMoneyAvailable(host),
 				maxMoney: ns.getServerMaxMoney(host),
 				extraSecurity: ns.getServerSecurityLevel(host) - ns.getServerMinSecurityLevel(host),
-				threads: targets.get(host) ?? noThreads(),
+				threads: getThreads(tasks, host),
 			}))
 			.sort((a, b) => b.maxMoney - a.maxMoney),
 		contracts: ns.isRunning("contracts.js", "home")
