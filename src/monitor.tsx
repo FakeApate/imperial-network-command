@@ -1,4 +1,5 @@
 import { NS } from "@ns";
+import { MONITOR_STYLE } from "lib/monitorStyle";
 import { findServers } from "lib/network";
 import React, { ReactDOM } from "lib/react";
 import { readSettings, Settings, writeSettings } from "lib/settings";
@@ -8,7 +9,6 @@ const REFRESH_MS = 1000;
 const CLICK_CHECK_MS = 100;
 const BAR_MS = 5000;
 const BAR_COUNT = 60;
-const CHART_HEIGHT = 70;
 
 /** Script and color per kind of worker. The colors are tested for color blindness on black. */
 const WORKERS = {
@@ -20,8 +20,7 @@ const WORKERS = {
 type Worker = keyof typeof WORKERS;
 const WORKER_NAMES = Object.keys(WORKERS) as Worker[];
 const OTHER_COLOR = "#888";
-const TRACK_COLOR = "#222";
-const MUTED_COLOR = "#aaa";
+const MONEY_COLOR = "#d9c3be";
 
 const STEAL_OPTIONS = [0.1, 0.25, 0.5, 0.75, 0.9];
 const RESTARTS = [
@@ -134,18 +133,7 @@ function restart(ns: NS, script: string): void {
 
 function Button(props: { label: string; active?: boolean; onClick: () => void }) {
 	return (
-		<button
-			aria-pressed={props.active}
-			onClick={props.onClick}
-			style={{
-				padding: "4px 10px",
-				font: "inherit",
-				cursor: "pointer",
-				color: props.active ? "#000" : "#ddd",
-				background: props.active ? "#ddd" : TRACK_COLOR,
-				border: `1px solid ${MUTED_COLOR}`,
-			}}
-		>
+		<button aria-pressed={props.active} onClick={props.onClick}>
 			{props.label}
 		</button>
 	);
@@ -154,12 +142,10 @@ function Button(props: { label: string; active?: boolean; onClick: () => void })
 function renderControls(settings: Settings, act: Act) {
 	const change = (changes: Partial<Settings>) =>
 		act((ns) => writeSettings(ns, { ...readSettings(ns), ...changes }));
-	const group = { display: "flex", alignItems: "center", gap: 4 } as const;
-	const label = { color: MUTED_COLOR, marginRight: 4 };
 	return (
-		<div style={{ display: "flex", flexWrap: "wrap", gap: "8px 24px", marginBottom: 12 }}>
-			<div style={group}>
-				<span style={label}>Steal per batch</span>
+		<div className="panel controls">
+			<div className="group">
+				<span className="label">Steal per batch</span>
 				{STEAL_OPTIONS.map((steal) => (
 					<Button
 						key={steal}
@@ -169,8 +155,8 @@ function renderControls(settings: Settings, act: Act) {
 					/>
 				))}
 			</div>
-			<div style={group}>
-				<span style={label}>Share RAM</span>
+			<div className="group">
+				<span className="label">Share RAM</span>
 				<Button label="On" active={settings.share} onClick={() => change({ share: true })} />
 				<Button
 					label="Off"
@@ -178,8 +164,8 @@ function renderControls(settings: Settings, act: Act) {
 					onClick={() => change({ share: false })}
 				/>
 			</div>
-			<div style={group}>
-				<span style={label}>Restart</span>
+			<div className="group">
+				<span className="label">Restart</span>
 				{RESTARTS.map(({ name, script }) => (
 					<Button
 						key={script}
@@ -194,7 +180,7 @@ function renderControls(settings: Settings, act: Act) {
 
 function StackedBar({ parts, max }: { parts: Part[]; max: number }) {
 	return (
-		<div style={{ display: "flex", gap: 2, height: 10, background: TRACK_COLOR }}>
+		<div className="bar">
 			{parts
 				.filter((part) => part.value > 0)
 				.map(({ name, value, color }) => (
@@ -208,14 +194,24 @@ function StackedBar({ parts, max }: { parts: Part[]; max: number }) {
 	);
 }
 
-function renderLegend(ns: NS, parts: Part[]) {
+function renderRam(ns: NS, parts: Part[], max: number) {
+	const used = sum(parts.map((part) => part.value));
 	return (
-		<div style={{ display: "flex", gap: 16, margin: "4px 0 12px", color: MUTED_COLOR }}>
-			{parts.map(({ name, value, color }) => (
-				<span key={name}>
-					<span style={{ color }}>&#9632;</span> {name} {ns.format.ram(value, 1)}
+		<div className="panel">
+			<div className="row label" style={{ marginBottom: 6 }}>
+				<span>RAM</span>
+				<span>
+					{ns.format.ram(used, 1)} of {ns.format.ram(max, 1)} used
 				</span>
-			))}
+			</div>
+			<StackedBar parts={parts} max={max} />
+			<div className="legend">
+				{parts.map(({ name, value, color }) => (
+					<span key={name}>
+						<span style={{ color }}>&#9632;</span> {name} {ns.format.ram(value, 1)}
+					</span>
+				))}
+			</div>
 		</div>
 	);
 }
@@ -224,21 +220,12 @@ function renderIncome(ns: NS, income: number[]) {
 	const max = Math.max(1, ...income);
 	const minutes = (BAR_COUNT * BAR_MS) / 60_000;
 	return (
-		<div style={{ marginBottom: 12 }}>
-			<div style={{ display: "flex", justifyContent: "space-between", color: MUTED_COLOR }}>
+		<div className="panel">
+			<div className="row label">
 				<span>Hacking income, last {minutes} minutes</span>
-				<span>peak ${ns.format.number(max)}/s</span>
+				<span>Peak ${ns.format.number(max)}/s</span>
 			</div>
-			<div
-				style={{
-					display: "flex",
-					justifyContent: "flex-end",
-					alignItems: "flex-end",
-					gap: 2,
-					height: CHART_HEIGHT,
-					borderBottom: `1px solid ${MUTED_COLOR}`,
-				}}
-			>
+			<div className="chart">
 				{income.map((value, i) => (
 					<div
 						key={i}
@@ -247,7 +234,6 @@ function renderIncome(ns: NS, income: number[]) {
 							flex: `0 0 calc(${100 / BAR_COUNT}% - 2px)`,
 							height: `${(value / max) * 100}%`,
 							background: WORKERS.Hack.color,
-							borderRadius: "3px 3px 0 0",
 						}}
 					/>
 				))}
@@ -260,99 +246,119 @@ function renderTargets(ns: NS, targets: Target[]) {
 	const workers = WORKER_NAMES.filter((name) => name !== "Share");
 	const countAll = (target: Target) => sum(workers.map((name) => target.threads[name]));
 	const maxThreads = Math.max(1, ...targets.map(countAll));
-	const cell = { padding: "1px 12px 1px 0", whiteSpace: "nowrap" } as const;
-	const right = { ...cell, textAlign: "right" } as const;
 	return (
-		<table style={{ width: "100%", borderCollapse: "collapse" }}>
-			<thead>
-				<tr style={{ color: MUTED_COLOR, textAlign: "left" }}>
-					<th style={cell}>Target</th>
-					<th style={cell}>State</th>
-					<th style={{ ...cell, width: "22%" }}>Money</th>
-					<th style={right}>of max</th>
-					<th style={right}>Security</th>
-					<th style={{ ...cell, width: "25%" }}>Threads</th>
-					<th style={right}></th>
-				</tr>
-			</thead>
-			<tbody>
-				{targets.map((target) => (
-					<tr key={target.host}>
-						<td style={cell}>{target.host}</td>
-						<td style={{ ...cell, color: MUTED_COLOR }}>
-							{target.threads.Hack > 0 ? "hacking" : "preparing"}
-						</td>
-						<td style={cell}>
-							<StackedBar
-								parts={[{ name: "Money", value: target.money, color: MUTED_COLOR }]}
-								max={target.maxMoney}
-							/>
-						</td>
-						<td style={right}>
-							{ns.format.percent(target.money / target.maxMoney, 0)} of $
-							{ns.format.number(target.maxMoney, 1)}
-						</td>
-						<td style={right}>+{target.extraSecurity.toFixed(1)}</td>
-						<td style={cell}>
-							<StackedBar
-								parts={workers.map((name) => ({
-									name,
-									value: target.threads[name],
-									color: WORKERS[name].color,
-								}))}
-								max={maxThreads}
-							/>
-						</td>
-						<td style={right}>{ns.format.number(countAll(target), 1, 1000, true)}</td>
+		<div className="panel">
+			<table>
+				<thead>
+					<tr>
+						<th>Target</th>
+						<th>State</th>
+						<th style={{ width: "22%" }}>Money</th>
+						<th className="right">Of max</th>
+						<th className="right">Security</th>
+						<th style={{ width: "25%" }}>Threads</th>
+						<th></th>
 					</tr>
-				))}
-			</tbody>
-		</table>
+				</thead>
+				<tbody>
+					{targets.map((target) => (
+						<tr key={target.host}>
+							<td>{target.host}</td>
+							<td>
+								{target.threads.Hack > 0 ? (
+									<span className="state hacking">hacking</span>
+								) : (
+									<span className="state">preparing</span>
+								)}
+							</td>
+							<td>
+								<StackedBar
+									parts={[{ name: "Money", value: target.money, color: MONEY_COLOR }]}
+									max={target.maxMoney}
+								/>
+							</td>
+							<td className="right">
+								{ns.format.percent(target.money / target.maxMoney, 0)} of $
+								{ns.format.number(target.maxMoney, 1)}
+							</td>
+							<td className="right">+{target.extraSecurity.toFixed(1)}</td>
+							<td>
+								<StackedBar
+									parts={workers.map((name) => ({
+										name,
+										value: target.threads[name],
+										color: WORKERS[name].color,
+									}))}
+									max={maxThreads}
+								/>
+							</td>
+							<td className="right">
+								{ns.format.number(countAll(target), 1, 1000, true)}
+							</td>
+						</tr>
+					))}
+				</tbody>
+			</table>
+		</div>
 	);
 }
 
 function render(ns: NS, snapshot: Snapshot, act: Act) {
 	const { facts, income, ram, maxRam, targets, messages, settings } = snapshot;
-	const used = sum(ram.map((part) => part.value));
+	const hacking = targets.filter((target) => target.threads.Hack > 0).length;
 	return (
-		<div style={{ fontSize: 13, lineHeight: 1.4, color: "#ddd" }}>
-			<div style={{ display: "flex", justifyContent: "space-between", marginBottom: 12 }}>
+		<>
+			<header>
+				<b>Imperial Network Command</b>
+				<span>
+					{hacking} targets under attack, {targets.length - hacking} in preparation
+				</span>
+			</header>
+			<div className="panel row">
 				{facts.map(([name, value]) => (
 					<div key={name}>
-						<div style={{ color: MUTED_COLOR }}>{name}</div>
-						<div style={{ fontSize: 20, color: "#fff" }}>{value}</div>
+						<div className="label">{name}</div>
+						<div className="value">{value}</div>
 					</div>
 				))}
 			</div>
 			{renderControls(settings, act)}
 			{renderIncome(ns, income)}
-			<div style={{ color: MUTED_COLOR }}>
-				RAM, {ns.format.ram(used, 1)} of {ns.format.ram(maxRam, 1)} used
-			</div>
-			<StackedBar parts={ram} max={maxRam} />
-			{renderLegend(ns, ram)}
+			{renderRam(ns, ram, maxRam)}
 			{renderTargets(ns, targets)}
-			<div style={{ color: MUTED_COLOR, marginTop: 12 }}>Latest coding contracts</div>
-			{messages.length === 0 && <div>None yet</div>}
-			{messages.map((message, i) => (
-				<div key={i}>{message}</div>
-			))}
-		</div>
+			<div className="panel">
+				<div className="label">Latest coding contracts</div>
+				{messages.length === 0 && <div>None yet</div>}
+				{messages.map((message, i) => (
+					<div key={i}>{message}</div>
+				))}
+			</div>
+		</>
 	);
+}
+
+/** Copies the font rules of the game, a new window does not have them. */
+function getGameFonts(): string {
+	return [...globalThis.document.styleSheets]
+		.flatMap((sheet) => [...sheet.cssRules])
+		.filter((rule) => rule instanceof CSSFontFaceRule)
+		.map((rule) => rule.cssText)
+		.join("\n");
 }
 
 /** Opens an empty game window. Returns null if the game blocks it or it does not load. */
 async function openWindow(ns: NS): Promise<Window | null> {
 	// The game only allows windows for its own files, so this opens a small one and replaces it.
 	const address = new URL("dist/OFL.txt", globalThis.location.href).href;
-	const popup = globalThis.open(address, "monitor", "popup,width=960,height=760");
+	const popup = globalThis.open(address, "monitor", "popup,width=1020,height=900");
 	for (let i = 0; popup && i < 50; i++) {
 		await ns.sleep(100);
 		if (popup.location.href !== address || popup.document.readyState !== "complete") continue;
 		popup.document.title = "Monitor";
 		popup.document.body.textContent = "";
-		popup.document.body.style.cssText =
-			"margin: 0; padding: 16px; background: #000; font-family: 'JetBrains Mono', monospace";
+		const style = popup.document.createElement("style");
+		style.textContent = getGameFonts() + MONITOR_STYLE;
+		popup.document.head.append(style);
 		return popup;
 	}
 	popup?.close();
