@@ -1,5 +1,6 @@
 import { NS } from "@ns";
 import { expandCloud } from "lib/cloud";
+import { recordIncome } from "lib/income";
 import { findServers, gainRoot } from "lib/network";
 import { readSettings } from "lib/settings";
 
@@ -169,6 +170,7 @@ export async function main(ns: NS): Promise<void> {
 		for (const script of [HACK, GROW, WEAKEN]) ns.scriptKill(script, host);
 	}
 	while (true) {
+		recordIncome(ns);
 		expandCloud(ns);
 		const rooted = findServers(ns).filter((host) => gainRoot(ns, host));
 		for (const host of rooted.filter((host) => !ready.has(host))) {
