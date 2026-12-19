@@ -1,6 +1,6 @@
 import { NS } from "@ns";
 import { findServers } from "lib/network";
-import React from "lib/react";
+import React, { ReactDOM } from "lib/react";
 
 const REFRESH_MS = 1000;
 /** Income is summed over this many refreshes per bar. */
@@ -232,15 +232,11 @@ function renderTargets(ns: NS, targets: Target[]) {
 	);
 }
 
-/**
- * Builds the window from plain elements. Components that use ns would run it again when the
- * window is redrawn, which fails once the script has been killed.
- */
 function render(ns: NS, snapshot: Snapshot) {
 	const { facts, income, ram, maxRam, targets, messages } = snapshot;
 	const used = sum(ram.map((part) => part.value));
 	return (
-		<div style={{ width: "100%", padding: 8, fontSize: 13, lineHeight: 1.4, color: "#ddd" }}>
+		<div style={{ fontSize: 13, lineHeight: 1.4, color: "#ddd" }}>
 			<div style={{ display: "flex", justifyContent: "space-between", marginBottom: 12 }}>
 				{facts.map(([name, value]) => (
 					<div key={name}>
@@ -265,20 +261,39 @@ function render(ns: NS, snapshot: Snapshot) {
 	);
 }
 
-/** Shows income, RAM use and all hacking targets live in a tail window. */
+/** Opens an empty game window. Returns null if the game blocks it or it does not load. */
+async function openWindow(ns: NS): Promise<Window | null> {
+	// The game only allows windows for its own files, so this opens a small one and replaces it.
+	const address = new URL("dist/OFL.txt", globalThis.location.href).href;
+	const popup = globalThis.open(address, "monitor", "popup,width=900,height=680");
+	for (let i = 0; popup && i < 50; i++) {
+		await ns.sleep(100);
+		if (popup.location.href !== address || popup.document.readyState !== "complete") continue;
+		popup.document.title = "Monitor";
+		popup.document.body.textContent = "";
+		popup.document.body.style.cssText =
+			"margin: 0; padding: 16px; background: #000; font-family: 'JetBrains Mono', monospace";
+		return popup;
+	}
+	popup?.close();
+	return null;
+}
+
+/** Shows income, RAM use and all hacking targets live in a separate window, until it is closed. */
 export async function main(ns: NS): Promise<void> {
 	ns.disableLog("ALL");
-	ns.ui.openTail();
-	ns.ui.setTailTitle("Monitor");
-	ns.ui.resizeTail(880, 660);
+	const popup = await openWindow(ns);
+	if (!popup) {
+		ns.tprint("ERROR: Could not open the monitor window");
+		return;
+	}
+	ns.atExit(() => popup.close());
 
 	const earned = () => ns.getMoneySources().sinceInstall.hacking;
 	const income: number[] = [];
 	let barStart = earned();
-	for (let refresh = 1; true; refresh++) {
-		ns.clearLog();
-		ns.printRaw(render(ns, takeSnapshot(ns, income)));
-		ns.ui.renderTail();
+	for (let refresh = 1; !popup.closed; refresh++) {
+		ReactDOM.render(render(ns, takeSnapshot(ns, income)), popup.document.body);
 		await ns.sleep(REFRESH_MS);
 		if (refresh % BAR_REFRESHES > 0) continue;
 		const now = earned();
