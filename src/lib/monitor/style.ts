@@ -8,6 +8,7 @@ export const MONITOR_STYLE = `
 	--track: #211110;
 	--surface: #0a0607;
 	color-scheme: dark;
+	scrollbar-color: var(--line) var(--surface);
 }
 * { box-sizing: border-box; }
 body {
@@ -72,20 +73,30 @@ button:active { background: var(--accent); color: #000; }
 button:focus-visible { outline: 2px solid var(--ink); outline-offset: -3px; }
 button[aria-pressed="true"] { background: var(--accent); color: #000; font-weight: bold; }
 
+/* One column per bar. The lines of ::before cut them into cells, lit and unlit ones. */
 .chart {
 	position: relative;
 	display: flex;
-	justify-content: flex-end;
-	align-items: flex-end;
-	gap: 2px;
-	height: 90px;
-	margin-top: 6px;
+	gap: 3px;
+	height: 98px;
+	margin-top: 8px;
 	overflow: hidden;
-	border-bottom: 1px solid var(--muted);
-	background: repeating-linear-gradient(0deg, transparent 0 21px, var(--line) 21px 22px);
 }
-.chart > div { border-radius: 3px 3px 0 0; transition: height 0.4s; }
-.chart > div:hover { filter: brightness(1.4); }
+.chart > div { flex: 1; display: flex; align-items: flex-end; background: var(--track); }
+.chart > div > div {
+	width: 100%;
+	background: linear-gradient(0deg, #8f1d15, var(--accent)) 0 100% / 100% 98px no-repeat;
+	transition: height 0.4s;
+}
+.chart > div:hover { filter: brightness(1.5); }
+.chart::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	pointer-events: none;
+	background: repeating-linear-gradient(0deg, transparent 0 5px, #120a0a 5px 7px);
+}
 .chart::after {
 	content: "";
 	position: absolute;

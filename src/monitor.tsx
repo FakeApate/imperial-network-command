@@ -22,7 +22,7 @@ function getGameFonts(): string {
 async function openWindow(ns: NS): Promise<Window | null> {
 	// The game only allows windows for its own files, so this opens a small one and replaces it.
 	const address = new URL("dist/OFL.txt", globalThis.location.href).href;
-	const popup = globalThis.open(address, "monitor", "popup,width=1020,height=900");
+	const popup = globalThis.open(address, "monitor", "popup,width=1020,height=980");
 	for (let i = 0; popup && i < 50; i++) {
 		await ns.sleep(100);
 		if (popup.location.href !== address || popup.document.readyState !== "complete") continue;

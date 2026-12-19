@@ -6,11 +6,11 @@ import { Settings } from "lib/settings";
 
 /** The colors are tested for color blindness on the dark background. */
 const COLORS = {
-	Hack: "#3987e5",
-	Grow: "#199e70",
-	Weaken: "#c98500",
-	Share: "#9085e9",
-	Other: "#888",
+	Hack: "#dc3024",
+	Grow: "#d08f25",
+	Weaken: "#a83f78",
+	Share: "#8a7fd0",
+	Other: "#8c7a76",
 };
 const MONEY_COLOR = "#d9c3be";
 const STEAL_OPTIONS = [0.1, 0.25, 0.5, 0.75, 0.9];
@@ -125,6 +125,7 @@ function Ram({ snapshot, format }: { snapshot: Snapshot; format: Format }) {
 
 function Income({ income, format }: { income: number[]; format: Format }) {
 	const max = Math.max(1, ...income);
+	const columns = [...Array<number>(BAR_COUNT - income.length).fill(0), ...income];
 	const minutes = (BAR_COUNT * BAR_MS) / 60_000;
 	return (
 		<div className="panel">
@@ -133,16 +134,10 @@ function Income({ income, format }: { income: number[]; format: Format }) {
 				<span>Peak ${format.number(max)}/s</span>
 			</div>
 			<div className="chart">
-				{income.map((value, i) => (
-					<div
-						key={i}
-						title={`$${format.number(value)}/s`}
-						style={{
-							flex: `0 0 calc(${100 / BAR_COUNT}% - 2px)`,
-							height: `${(value / max) * 100}%`,
-							background: COLORS.Hack,
-						}}
-					/>
+				{columns.map((value, i) => (
+					<div key={i} title={`$${format.number(value)}/s`}>
+						<div style={{ height: `${(value / max) * 100}%` }} />
+					</div>
 				))}
 			</div>
 		</div>
