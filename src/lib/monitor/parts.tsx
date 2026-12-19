@@ -44,6 +44,37 @@ export function Button(props: { label: string; active?: boolean; onClick: () => 
 	);
 }
 
+/** A row of buttons to choose one value. */
+export function Choice<T extends number | boolean>(props: {
+	label: string;
+	options: T[];
+	value: T;
+	format: (value: T) => string;
+	onChange: (value: T) => void;
+}) {
+	return (
+		<div className="group" role="group" aria-label={props.label}>
+			<span className="label">{props.label}</span>
+			{props.options.map((option) => (
+				<Button
+					key={String(option)}
+					label={props.format(option)}
+					active={option === props.value}
+					onClick={() => props.onChange(option)}
+				/>
+			))}
+		</div>
+	);
+}
+
+/** Text of a switch. */
+export function formatSwitch(value: boolean): string {
+	return value ? "On" : "Off";
+}
+
+/** Choices for the part of the money that a batch steals. */
+export const STEAL_OPTIONS = [0.1, 0.25, 0.5, 0.75, 0.9];
+
 /** A bar of whole cells with one color per part. */
 export function StackedBar({ parts, max }: { parts: Part[]; max: number }) {
 	return (

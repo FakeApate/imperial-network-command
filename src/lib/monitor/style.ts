@@ -172,6 +172,10 @@ input:focus-visible { outline: 1px solid var(--accent); }
 .tasks th button[aria-pressed="true"] { background: var(--accent); color: #000; }
 .tasks td:nth-child(2) { max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
 
+.setting { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; padding: 12px 0; }
+.setting + .setting { border-top: 1px solid var(--line); }
+.setting p { flex: 1 1 320px; margin: 0; color: var(--muted); }
+
 @keyframes sweep { from { transform: translateX(-100%); } to { transform: translateX(100vw); } }
 @keyframes pulse { 50% { opacity: 0.35; } }
 @media (prefers-reduced-motion: reduce) {
