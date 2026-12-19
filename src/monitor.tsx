@@ -1,7 +1,8 @@
 import { NS } from "@ns";
 import { takeSnapshot } from "lib/monitor/model";
+import { Action } from "lib/monitor/parts";
 import { MONITOR_STYLE } from "lib/monitor/style";
-import { Action, MonitorView } from "lib/monitor/view";
+import { MonitorView } from "lib/monitor/view";
 import React, { ReactDOM } from "lib/react";
 import { readSettings, writeSettings } from "lib/settings";
 
@@ -42,6 +43,10 @@ function handle(ns: NS, action: Action): void {
 		writeSettings(ns, { ...readSettings(ns), ...action.settings });
 		return;
 	}
+	if (action.type === "kill") {
+		for (const pid of action.pids) ns.kill(pid);
+		return;
+	}
 	ns.scriptKill(action.script, "home");
 	if (ns.run(action.script) === 0) ns.tprint(`ERROR: Could not start ${action.script}`);
 }
@@ -62,7 +67,6 @@ export async function main(ns: NS): Promise<void> {
 		ReactDOM.render(
 			<MonitorView
 				snapshot={takeSnapshot(ns)}
-				format={ns.format}
 				dispatch={(action) => actions.push(action)}
 			/>,
 			popup.document.body,
