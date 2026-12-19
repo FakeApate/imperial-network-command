@@ -12,6 +12,8 @@ const SHARE = "share.js";
 /** RAM per thread of the biggest worker, used for all of them. */
 const THREAD_RAM = 1.75;
 const HOME_RESERVE = 100;
+/** Port with the end time per busy target. A game restart empties it and restarts all jobs. */
+const BUSY_PORT = 1;
 /** Time between two jobs landing on the same target. */
 const SPACING_MS = 200;
 const MAX_BATCHES = 50;
@@ -149,6 +151,29 @@ function updateSharing(ns: NS, hosts: string[], share: boolean): void {
 	ns.print(pid ? `Sharing ${missing} threads on ${host}` : `ERROR: Could not share on ${host}`);
 }
 
+/**
+ * Takes over the busy targets of an earlier manager, so that its jobs can finish.
+ * Without that list the jobs are stopped, they would land in the middle of the new batches.
+ */
+function takeOver(ns: NS): Map<string, number> {
+	const hosts = ["home", ...findServers(ns)];
+	const saved = ns.peek(BUSY_PORT);
+	if (saved === "NULL PORT DATA") {
+		for (const host of hosts) {
+			for (const script of [HACK, GROW, WEAKEN]) ns.scriptKill(script, host);
+		}
+		return new Map();
+	}
+	const worked = new Set(
+		hosts
+			.flatMap((host) => ns.ps(host))
+			.filter((process) => [HACK, GROW, WEAKEN].includes(process.filename))
+			.map((process) => String(process.args[0])),
+	);
+	const busy: [string, number][] = JSON.parse(saved);
+	return new Map(busy.filter(([target]) => worked.has(target)));
+}
+
 /** Rates a target by the money it could pay per second. */
 function rate(ns: NS, target: string): number {
 	return (
@@ -164,11 +189,7 @@ function rate(ns: NS, target: string): number {
 export async function main(ns: NS): Promise<void> {
 	ns.disableLog("ALL");
 	const ready = new Set(["home"]);
-	const busyUntil = new Map<string, number>();
-	// Jobs of an earlier manager would land in the middle of the new batches.
-	for (const host of ["home", ...findServers(ns)]) {
-		for (const script of [HACK, GROW, WEAKEN]) ns.scriptKill(script, host);
-	}
+	const busyUntil = takeOver(ns);
 	while (true) {
 		recordIncome(ns);
 		expandCloud(ns);
@@ -208,6 +229,8 @@ export async function main(ns: NS): Promise<void> {
 					`${ns.format.time(duration)}, ${countThreads(pool)} threads left`,
 			);
 		}
+		ns.clearPort(BUSY_PORT);
+		ns.writePort(BUSY_PORT, JSON.stringify([...busyUntil]));
 		await ns.sleep(1000);
 	}
 }
