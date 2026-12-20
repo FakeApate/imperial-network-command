@@ -3,7 +3,7 @@
 A live dashboard and automation scripts for [Bitburner](https://github.com/bitburner-official/bitburner-src),
 a single-player programming game.
 
-![The overview page with money, income, RAM, an IPvGO game, targets and background jobs](docs/overview.gif)
+![The overview page with money, income, the autopilot, RAM, an IPvGO game, targets and background jobs](docs/overview.gif)
 
 The monitor opens in its own window and updates every second. It has five pages:
 
