@@ -11,13 +11,17 @@ export const CRAWLER_FILES = [
 	"lib/darknet/state.js",
 	"lib/darknet/free.js",
 	"lib/darknet/phish.js",
+	"lib/darknet/promote.js",
 	"lib/darknet/cache.js",
 	"lib/darknet/migrate.js",
 ];
 
 /** Deeper servers are not connected, only servers that move get there. */
 const GAP_DEPTH = 4;
-const PHISH_RAM = 3.6;
+/** RAM of a phishing or promoting thread. */
+const FILLER_RAM = 3.6;
+/** Promoting a stock has little effect below, so phishing trains it first. */
+const PROMOTE_CHARISMA = 100;
 const PAUSE_MS = 3000;
 const LOCK_MS = 60_000;
 const MAX_FAILURES = 3;
@@ -235,10 +239,15 @@ function useRam(ns: NS, self: string): void {
 		return;
 	}
 	const free = ns.getServerMaxRam(self) - ns.getServerUsedRam(self);
-	const threads = Math.floor(free / PHISH_RAM);
-	if (threads > 0 && ns.exec("lib/darknet/phish.js", self, { threads, temporary: true }) === 0) {
-		ns.print(`Could not start phishing with ${threads} threads`);
-	}
+	const threads = Math.floor(free / FILLER_RAM);
+	if (threads === 0) return;
+	const { promoted } = readState(ns);
+	const options = { threads, temporary: true };
+	const pid =
+		promoted && ns.getPlayer().skills.charisma >= PROMOTE_CHARISMA
+			? ns.exec("lib/darknet/promote.js", self, options, promoted)
+			: ns.exec("lib/darknet/phish.js", self, options);
+	if (pid === 0) ns.print(`Could not use the free RAM with ${threads} threads`);
 }
 
 /** Cracks the servers next to its own, copies itself to them and uses the RAM that is left. */

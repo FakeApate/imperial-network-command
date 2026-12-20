@@ -31,6 +31,8 @@ export interface DarknetState {
 	failures: Record<string, number>;
 	/** When a crawler last read the log of each server. */
 	heard: Record<string, number>;
+	/** Symbol of the stock to promote, or null if we own no shares. */
+	promoted?: string | null;
 	/** Unknown models that are already reported. */
 	reported: string[];
 }

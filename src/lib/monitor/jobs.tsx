@@ -11,6 +11,7 @@ const SCRIPTS = [
 	{ name: "Manager", script: MANAGER, text: "Does all jobs marked with *" },
 	{ name: "Autopilot", script: "autopilot.js", text: "Works for factions and installs augments" },
 	{ name: "Contract solver", script: "contracts.js", text: "Solves coding contracts" },
+	{ name: "Trader", script: "stocks.js", text: "Buys and sells shares" },
 	{ name: "IPvGO player", script: "go.js", text: "Plays Go for bonuses" },
 ];
 

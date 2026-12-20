@@ -12,13 +12,15 @@ export interface AutopilotState {
 	ready: string[];
 	/** Number of augmentations that starts an installation. */
 	needed: number;
+	/** Whether the trader must sell all shares, because an installation is about to start. */
+	sell: boolean;
 	/** What happened, oldest first. */
 	events: { time: number; text: string }[];
 }
 
 /** Reads the state, it is empty before the first run of the autopilot. */
 export function readAutopilot(ns: NS): AutopilotState {
-	const empty = { next: null, ready: [], needed: 0, events: [] };
+	const empty = { next: null, ready: [], needed: 0, sell: false, events: [] };
 	try {
 		return { ...empty, ...JSON.parse(ns.read(FILE) || "{}") };
 	} catch {
