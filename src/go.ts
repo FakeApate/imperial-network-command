@@ -1,4 +1,5 @@
 import { NS } from "@ns";
+import { recordGoResult } from "lib/goHistory";
 import { PASS, Position, Search } from "lib/goEngine";
 
 const THINK_MS = 800;
@@ -48,8 +49,13 @@ export async function main(ns: NS): Promise<void> {
 	const size = (ns.args[1] ?? 7) as 5 | 7 | 9 | 13;
 	if (current !== opponent) ns.go.resetBoardState(opponent, size);
 	while (true) {
+		// A game that was over before the script started is already recorded.
+		const isRunning = ns.go.getCurrentPlayer() !== "None";
 		await playGame(ns);
 		const { blackScore, whiteScore } = ns.go.getGameState();
+		if (isRunning) {
+			recordGoResult(ns, { opponent, ownScore: blackScore, enemyScore: whiteScore });
+		}
 		const stats = ns.go.analysis.getStats()[opponent];
 		ns.print(
 			`${blackScore} : ${whiteScore} against ${opponent}, ${stats?.wins} wins, ` +
