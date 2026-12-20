@@ -82,7 +82,7 @@ async function spin(socket, guess, bet) {
   for (let i = 0; i < 50; i++) {
     await new Promise((resolve) => setTimeout(resolve, 200));
     const table = await evaluate(socket, readTable);
-    if (table.banned) throw new Error('Reached the $10b limit, the casino threw us out.');
+    if (table.banned) return null;
     if (table.ready && /^(won|lost)/.test(table.status)) {
       return { ...table, result: parseInt(table.number, 10) };
     }
@@ -90,32 +90,41 @@ async function spin(socket, guess, bet) {
   throw new Error('The spin did not finish.');
 }
 
+/** Plays on the open casino page until the casino throws us out. */
+async function playRoulette(socket) {
+  const before = await evaluate(socket, () => Date.now());
+  await actions.click(socket, 'Play roulette');
+  await new Promise((resolve) => setTimeout(resolve, 500));
+  const after = await evaluate(socket, () => Date.now());
+  let candidates = [];
+  for (let time = before; time <= after; time++) candidates.push(fromTime(time));
+
+  let confirmed = 0;
+  let { money } = await evaluate(socket, readTable);
+  for (;;) {
+    const known = candidates.length === 1 && confirmed >= 2;
+    const guess = known ? candidates[0].clone().spin() : 1;
+    const bet = known ? Math.min(maxBet, Math.floor(parseMoney(money) / 2)) : 1;
+    const table = await spin(socket, guess, bet);
+    if (!table) {
+      console.log('Reached the $10b limit, the casino threw us out.');
+      return;
+    }
+    candidates = candidates.filter((rng) => follow(rng, guess, table.result));
+    if (candidates.length === 0) throw new Error('No seed matches the results, stopping.');
+    if (candidates.length === 1) confirmed++;
+    money = table.money;
+    console.log(
+      `bet $${bet} on ${guess}: ${table.number}, ${table.status}, ` +
+        `$${money.join('')}, ${candidates.length} seeds left`,
+    );
+  }
+}
+
 async function main() {
   const socket = await connect();
   try {
-    const before = await evaluate(socket, () => Date.now());
-    await actions.click(socket, 'Play roulette');
-    await new Promise((resolve) => setTimeout(resolve, 500));
-    const after = await evaluate(socket, () => Date.now());
-    let candidates = [];
-    for (let time = before; time <= after; time++) candidates.push(fromTime(time));
-
-    let confirmed = 0;
-    let { money } = await evaluate(socket, readTable);
-    for (;;) {
-      const known = candidates.length === 1 && confirmed >= 2;
-      const guess = known ? candidates[0].clone().spin() : 1;
-      const bet = known ? Math.min(maxBet, Math.floor(parseMoney(money) / 2)) : 1;
-      const table = await spin(socket, guess, bet);
-      candidates = candidates.filter((rng) => follow(rng, guess, table.result));
-      if (candidates.length === 0) throw new Error('No seed matches the results, stopping.');
-      if (candidates.length === 1) confirmed++;
-      money = table.money;
-      console.log(
-        `bet $${bet} on ${guess}: ${table.number}, ${table.status}, ` +
-          `$${money.join('')}, ${candidates.length} seeds left`,
-      );
-    }
+    await playRoulette(socket);
   } finally {
     socket.onclose = null;
     socket.close();
@@ -129,4 +138,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { Rng, fromTime, follow };
+module.exports = { Rng, fromTime, follow, playRoulette };

@@ -174,4 +174,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { connect, evaluate, actions };
+module.exports = { connect, evaluate, actions, send };
