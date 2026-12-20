@@ -45,7 +45,7 @@ Run this in the terminal of the game:
 run start.js
 ```
 
-It starts the monitor, the manager, the contract solver and `claude.js`. Together they need about
+It starts the monitor, the manager, the contract solver and `remote.js`. Together they need about
 83 GB of free RAM on home. The manager uses all free RAM on every rooted server.
 
 Each script also runs on its own:
@@ -57,7 +57,7 @@ Each script also runs on its own:
 | `contracts.js` | 20 GB | Solves coding contracts. |
 | `go.js [opponent] [size]` | 9.7 GB | Plays IPvGO until stopped. |
 | `deploy.js <target>` | 4.9 GB | Fills all rooted servers except home with simple hacking scripts. |
-| `claude.js` | 2.7 GB | Runs code that `build/ns.js` sends from the computer. |
+| `remote.js` | 2.7 GB | Runs code that `build/ns.js` sends from the computer. |
 
 ## Configuration
 
@@ -90,7 +90,7 @@ npx eslint src
 
 There is no test suite. Verify the behavior in the game.
 
-Two scripts control the game from the computer. `build/ns.js` needs `claude.js` running in the game:
+Two scripts control the game from the computer. `build/ns.js` needs `remote.js` running in the game:
 
 ```sh
 node build/ns.js "return ns.scan()"

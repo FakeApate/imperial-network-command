@@ -1,7 +1,7 @@
 /**
  * Run Netscript code in the game and print the returned value as JSON.
  * Usage: node build/ns.js "return ns.getHostname()", or pass the code on stdin.
- * The game must be running claude.js (src/claude.ts).
+ * The game must be running remote.js (src/remote.ts).
  */
 const fs = require('node:fs');
 const http = require('node:http');
@@ -63,7 +63,7 @@ server.on('error', (err) => {
   process.exit(1);
 });
 const timeout = setTimeout(() => {
-  console.error('The game did not answer. Is claude.js running on home?');
+  console.error('The game did not answer. Is remote.js running on home?');
   process.exit(1);
 }, 5000);
 server.listen(port, '127.0.0.1');

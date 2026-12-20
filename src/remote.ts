@@ -1,7 +1,7 @@
 import { NS } from "@ns";
 
 const BRIDGE_URL = "http://127.0.0.1:12526";
-const SCRIPT = "tmp/claude.js";
+const SCRIPT = "tmp/remote.js";
 
 /** Runs the scripts sent by `build/ns.js`, which is only listening during a call. */
 export async function main(ns: NS) {
