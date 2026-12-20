@@ -314,6 +314,34 @@ input:focus-visible { outline: 1px solid var(--accent); }
 .tasks th button[aria-pressed="true"] { background: var(--accent); color: #000; }
 .tasks td:nth-child(2) { max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
 
+/* Both halves scroll on their own, so the text stays in view. */
+.files { display: grid; grid-template-columns: minmax(200px, 2fr) 3fr; gap: 12px; height: 360px; }
+.files > * { min-width: 0; overflow: auto; }
+.files .list button {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 12px;
+	width: 100%;
+	padding: 2px 8px;
+	border: 0;
+	background: none;
+	clip-path: none;
+	font-size: 13px;
+	letter-spacing: normal;
+	text-align: left;
+	text-transform: none;
+}
+.files .list button:hover { background: #ff4a3d1f; }
+.files .list button[aria-pressed="true"] { background: var(--accent); font-weight: normal; }
+.files .list span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.files .list span + span { color: var(--muted); }
+.files .list button[aria-pressed="true"] span { color: #000; }
+.files article { padding-left: 12px; border-left: 2px solid var(--line); }
+.files pre { margin: 8px 0 0; font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+.lines td { vertical-align: top; }
+.lines td:last-child { width: 100%; white-space: pre-wrap; overflow-wrap: anywhere; }
+.lines td:nth-child(3) { max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
+
 .mults { columns: 3 260px; column-gap: 32px; }
 .mults .row { break-inside: avoid; padding: 2px 0; }
 .mults .unchanged { color: var(--muted); }

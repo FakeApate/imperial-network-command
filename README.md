@@ -5,11 +5,12 @@ a single-player programming game.
 
 ![The overview page with money, income, RAM, an IPvGO game, targets and background jobs](docs/overview.gif)
 
-The monitor opens in its own window and updates every second. It has four pages:
+The monitor opens in its own window and updates every second. It has five pages:
 
 - **Overview**: money, hacking income, RAM by job, the IPvGO board, the state of every target,
   the next steps and switches for the background jobs. Click the board to see the results.
 - **Tasks**: RAM use of every server and all running scripts, with a filter and sorting.
+- **Darknet**: servers that are not cracked yet, and a reader for all files and logs found there.
 - **Stats**: number of resets, the current BitNode and all multipliers.
 - **Settings**: limits for hacking, idle RAM and buying servers.
 
@@ -56,6 +57,7 @@ Each script also runs on its own:
 | `manager.js` | 17.05 GB | Roots servers, hacks in batches, buys servers, uses idle RAM to share and train. |
 | `contracts.js` | 20 GB | Solves coding contracts. |
 | `go.js [opponent] [size]` | 9.7 GB | Plays IPvGO until stopped. |
+| `darknet.js` | 3.5 GB | Cracks darknet servers, opens their caches, records files and logs and trains charisma. Needs `DarkscapeNavigator.exe`, not started by `start.js`. |
 | `deploy.js <target>` | 4.9 GB | Fills all rooted servers except home with simple hacking scripts. |
 | `remote.js` | 2.7 GB | Runs code that `build/ns.js` sends from the computer. |
 
