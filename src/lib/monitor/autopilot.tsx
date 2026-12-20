@@ -4,7 +4,7 @@ import { StackedBar } from "lib/monitor/parts";
 import { Section } from "lib/monitor/section";
 import React from "lib/react";
 
-const EVENT_COUNT = 8;
+const EVENT_COUNT = 4;
 const PROGRESS_COLOR = "#d08f25";
 
 /** Shows the goal of the autopilot, the way to the next installation and the latest events. */
