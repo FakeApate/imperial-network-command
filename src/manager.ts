@@ -34,6 +34,8 @@ const MIN_SHARE_THREADS = 1024;
 const LOOKAHEAD_MS = 3 * BATCH_MS;
 /** A target whose money was not full for this long is out of step and gets prepared again. */
 const MAX_LOW_MS = 30_000;
+/** Batches that would steal less than this part of the money are not worth their scripts. */
+const MIN_STEAL = 0.01;
 /** More RAM is only bought if at least this part is in use. */
 const BUY_USAGE = 0.8;
 
@@ -160,6 +162,20 @@ function rate(ns: NS, target: string): number {
 	);
 }
 
+/** Starts a batch that steals the wanted part of the money, or less if the RAM does not suffice. */
+function startFittingBatch(
+	ns: NS,
+	pool: Pool,
+	target: string,
+	steal: number,
+	landing: number,
+): boolean {
+	for (let part = steal; part >= MIN_STEAL; part /= 2) {
+		if (startBatch(ns, pool, target, part, landing)) return true;
+	}
+	return false;
+}
+
 /** Prepares the target if it is idle, or starts the batches that are due. */
 function attack(
 	ns: NS,
@@ -193,7 +209,7 @@ function attack(
 	// A landing is the time of the last job of a batch, the next one starts after the spacing.
 	let next = Math.max(earliest, (own.at(-1) ?? 0) + SPACING_MS);
 	while (next < earliest + LOOKAHEAD_MS && running < settings.maxBatches) {
-		if (!startBatch(ns, pool, target, settings.steal, next)) return;
+		if (!startFittingBatch(ns, pool, target, settings.steal, next)) return;
 		own.push(next + 3 * SPACING_MS);
 		next += BATCH_MS;
 		running++;
