@@ -14,9 +14,12 @@ export const MONITOR_STYLE = `
 }
 * { box-sizing: border-box; }
 body {
+	display: flex;
+	flex-direction: column;
+	height: 100vh;
 	margin: 0;
-	padding: 16px;
-	min-height: 100vh;
+	padding: 16px 16px 0;
+	overflow: hidden;
 	color: var(--ink);
 	font: 13px/1.4 JetBrainsMono, monospace;
 	background:
@@ -47,7 +50,6 @@ header b { letter-spacing: 0.3em; }
 .panel {
 	--corner: linear-gradient(var(--accent), var(--accent));
 	position: relative;
-	margin-bottom: 12px;
 	padding: 12px;
 	border: 1px solid var(--line);
 	background:
@@ -58,11 +60,70 @@ header b { letter-spacing: 0.3em; }
 		#120a0acc;
 	background-repeat: no-repeat;
 }
+/* Only this part scrolls, the header stays in place. */
+main { flex: 1; min-height: 0; overflow: hidden auto; scrollbar-gutter: stable; }
+.grid {
+	/* The space between rows is the margin of the sections, so that all rows are 24px high. */
+	--column: calc((100% + 12px) / 12);
+	display: grid;
+	grid-template-columns: repeat(12, 1fr);
+	grid-auto-rows: 24px;
+	grid-auto-flow: dense;
+	column-gap: 12px;
+	min-height: 100%;
+	align-content: start;
+}
+.section { display: flex; min-width: 0; margin-bottom: 12px; }
+.scroll { flex: 1; min-width: 0; overflow: auto; }
+/* Keeps the margins of the content inside, so that they count for the height. */
+.scroll > div { display: flow-root; }
+.facts { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; }
+.filter { margin-bottom: 12px; }
+.divider { width: 12px; }
+
+/* Covers the decorative grid of the window and shows the real cells with the space between them. */
+.editing { position: relative; background: var(--surface); }
+.editing::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	background: repeating-linear-gradient(90deg, #ff4a3d30 0 calc(var(--column) - 12px), transparent 0 var(--column));
+	mask: repeating-linear-gradient(180deg, #000 0 12px, transparent 12px 24px);
+}
+.editing .section { cursor: grab; background-color: #120a0a; border-style: dashed; border-color: var(--muted); touch-action: none; user-select: none; }
+.editing .section:active { cursor: grabbing; opacity: 0.6; }
+.editing .section:focus-visible { outline: 2px solid var(--ink); }
+.editing .drop { border: 1px solid var(--ink); box-shadow: 0 0 16px var(--accent); }
+.editing .scroll { pointer-events: none; }
+button.handle {
+	position: absolute;
+	right: 4px;
+	bottom: 4px;
+	width: 18px;
+	height: 18px;
+	padding: 0;
+	border: 0;
+	cursor: nwse-resize;
+	touch-action: none;
+	/* Three steps of a stair in the corner. */
+	background: var(--accent);
+	clip-path: polygon(66% 0, 100% 0, 100% 100%, 0 100%, 0 66%, 33% 66%, 33% 33%, 66% 33%);
+}
+button.handle:hover, button.handle:focus-visible { background: var(--ink); }
+summary { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+summary::before { content: "+"; width: 1ch; color: var(--accent); }
+[open] > summary::before { content: "-"; }
+[open] > summary { margin-bottom: 8px; }
+summary:focus-visible { outline: 1px solid var(--accent); }
+summary .note { margin-left: auto; }
 .value { font-size: 22px; text-shadow: 0 0 12px #ff4a3d99; }
 
-.controls { display: flex; flex-wrap: wrap; gap: 10px 24px; }
+.controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 12px 24px; }
 .group { display: flex; align-items: center; gap: 4px; }
 .group .label { margin-right: 6px; }
+.controls .group { flex-wrap: wrap; align-content: start; padding-left: 12px; border-left: 2px solid var(--line); }
+.controls .label { flex-basis: 100%; margin: 0 0 2px; }
 button {
 	padding: 5px 10px;
 	font-family: inherit;
@@ -83,7 +144,6 @@ button[aria-pressed="true"] { background: var(--accent); color: #000; font-weigh
 	display: flex;
 	gap: 3px;
 	height: calc(14 * var(--cell));
-	margin-top: 8px;
 	overflow: hidden;
 }
 .chart > div { flex: 1; display: flex; align-items: flex-end; background: var(--track); }
@@ -155,7 +215,7 @@ tbody tr:hover { background: #ff4a3d1f; }
 	animation: pulse 1.6s ease-in-out infinite;
 }
 
-.meters { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 24px; }
+.meters { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 4px 24px; }
 .meter { display: grid; grid-template-columns: 70px 1fr 120px; align-items: center; gap: 8px; }
 .meter > span:last-child { text-align: right; color: var(--muted); }
 input {
@@ -174,6 +234,7 @@ input:focus-visible { outline: 1px solid var(--accent); }
 .tasks th.right button { margin: 0 -6px 0 0; }
 .tasks th button[aria-pressed="true"] { background: var(--accent); color: #000; }
 .tasks td:nth-child(2) { max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
+
 
 .setting { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; padding: 12px 0; }
 .setting + .setting { border-top: 1px solid var(--line); }

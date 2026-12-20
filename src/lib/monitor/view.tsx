@@ -1,5 +1,6 @@
 import { formatCount, formatNumber, formatPercent, formatRam, formatTime } from "lib/format";
 import { BAR_COUNT, BAR_MS } from "lib/income";
+import { getSectionIds, LayoutContext, useLayoutStore } from "lib/monitor/layout";
 import { mergeServers, Snapshot, sum, Target, WORKERS } from "lib/monitor/model";
 import {
 	Button,
@@ -11,6 +12,7 @@ import {
 	StackedBar,
 	STEAL_OPTIONS,
 } from "lib/monitor/parts";
+import { Section } from "lib/monitor/section";
 import { SettingsPage } from "lib/monitor/settings";
 import { TasksPage } from "lib/monitor/tasks";
 import React from "lib/react";
@@ -30,7 +32,7 @@ function getState({ threads }: Target): "hacking" | "preparing" | "waiting" {
 function Controls({ settings, dispatch }: { settings: Settings; dispatch: Dispatch }) {
 	const change = (settings: Partial<Settings>) => dispatch({ type: "change", settings });
 	return (
-		<div className="panel controls">
+		<Section id="controls" title="Controls" className="controls">
 			<Choice
 				label="Steal per batch"
 				options={STEAL_OPTIONS}
@@ -55,7 +57,7 @@ function Controls({ settings, dispatch }: { settings: Settings; dispatch: Dispat
 					/>
 				))}
 			</div>
-		</div>
+		</Section>
 	);
 }
 
@@ -64,13 +66,11 @@ function Ram({ snapshot }: { snapshot: Snapshot }) {
 	const parts = getRamParts(ram);
 	const used = sum(parts.map((part) => part.value));
 	return (
-		<div className="panel">
-			<div className="row label" style={{ marginBottom: 6 }}>
-				<span>RAM</span>
-				<span>
-					{formatRam(used, 1)} of {formatRam(max, 1)} used
-				</span>
-			</div>
+		<Section
+			id="ram"
+			title="RAM"
+			note={`${formatRam(used, 1)} of ${formatRam(max, 1)} used`}
+		>
 			<StackedBar parts={parts} max={max} />
 			<div className="legend">
 				{parts.map(({ name, value, color }) => (
@@ -79,7 +79,7 @@ function Ram({ snapshot }: { snapshot: Snapshot }) {
 					</span>
 				))}
 			</div>
-		</div>
+		</Section>
 	);
 }
 
@@ -88,11 +88,11 @@ function Income({ income }: { income: number[] }) {
 	const columns = [...Array<number>(BAR_COUNT - income.length).fill(0), ...income];
 	const minutes = (BAR_COUNT * BAR_MS) / 60_000;
 	return (
-		<div className="panel">
-			<div className="row label">
-				<span>Hacking income, last {minutes} minutes</span>
-				<span>Peak ${formatNumber(max)}/s</span>
-			</div>
+		<Section
+			id="income"
+			title={`Hacking income, last ${minutes} minutes`}
+			note={`Peak $${formatNumber(max)}/s`}
+		>
 			<div className="chart">
 				{columns.map((value, i) => (
 					<div key={i} title={`$${formatNumber(value)}/s`}>
@@ -100,7 +100,7 @@ function Income({ income }: { income: number[] }) {
 					</div>
 				))}
 			</div>
-		</div>
+		</Section>
 	);
 }
 
@@ -109,7 +109,7 @@ function Targets({ targets }: { targets: Target[] }) {
 	const countAll = (target: Target) => sum(workers.map((name) => target.threads[name]));
 	const maxThreads = Math.max(1, ...targets.map(countAll));
 	return (
-		<div className="panel">
+		<Section id="targets" title="Targets">
 			<table>
 				<thead>
 					<tr>
@@ -160,7 +160,7 @@ function Targets({ targets }: { targets: Target[] }) {
 					))}
 				</tbody>
 			</table>
-		</div>
+		</Section>
 	);
 }
 
@@ -171,8 +171,7 @@ function NextSteps({ snapshot }: { snapshot: Snapshot }) {
 	const { backdoors, lockedTargets, hackingLevel, money, casinoLeft, noodles } = snapshot;
 	const canTravel = money >= TRAVEL_COST;
 	return (
-		<div className="panel">
-			<div className="label">Next steps</div>
+		<Section id="steps" title="Next steps">
 			{casinoLeft > 0 && (
 				<div className="step">
 					<span className={`state ${canTravel ? "hacking" : "waiting"}`}>
@@ -209,7 +208,7 @@ function NextSteps({ snapshot }: { snapshot: Snapshot }) {
 					</span>
 				</div>
 			))}
-		</div>
+		</Section>
 	);
 }
 
@@ -231,27 +230,26 @@ function OverviewPage(props: PageProps) {
 	];
 	return (
 		<>
-			<div className="panel row">
+			<Section id="status" title="Status" className="facts">
 				{facts.map(([name, value]) => (
 					<div key={name}>
 						<div className="label">{name}</div>
 						<div className="value">{value}</div>
 					</div>
 				))}
-			</div>
+			</Section>
 			<Controls settings={snapshot.settings} dispatch={dispatch} />
 			<Income income={income} />
 			<Ram snapshot={snapshot} />
 			<Targets targets={targets} />
 			<NextSteps snapshot={snapshot} />
-			<div className="panel">
-				<div className="label">Latest coding contracts</div>
+			<Section id="contracts" title="Latest coding contracts">
 				{!contracts && <div>The solver is not running</div>}
 				{contracts?.length === 0 && <div>None yet</div>}
 				{contracts?.map((message, i) => (
 					<div key={i}>{message}</div>
 				))}
-			</div>
+			</Section>
 		</>
 	);
 }
@@ -262,10 +260,12 @@ const PAGES = { Overview: OverviewPage, Tasks: TasksPage, Settings: SettingsPage
 export function MonitorView(props: PageProps) {
 	const [page, setPage] = React.useState<keyof typeof PAGES>("Overview");
 	const Page = PAGES[page];
+	const layout = useLayoutStore();
+	const { isEditing, setIsEditing } = layout;
 	const states = props.snapshot.targets.map(getState);
 	const count = (state: string) => states.filter((other) => other === state).length;
 	return (
-		<>
+		<LayoutContext.Provider value={layout}>
 			<header>
 				<b>Imperial Network Command</b>
 				<nav>
@@ -277,12 +277,33 @@ export function MonitorView(props: PageProps) {
 							onClick={() => setPage(name)}
 						/>
 					))}
+					<span className="divider" />
+					<Button
+						label="Edit"
+						active={isEditing}
+						onClick={() => setIsEditing(!isEditing)}
+					/>
 				</nav>
-				<span>
-					{count("hacking")} targets under attack, {count("preparing")} in preparation
-				</span>
+				{isEditing ? (
+					<button
+						onClick={(event) =>
+							layout.reset(getSectionIds(event.currentTarget.ownerDocument))
+						}
+					>
+						Reset this page
+					</button>
+				) : (
+					<span>
+						{count("hacking")} targets under attack, {count("preparing")} in preparation
+					</span>
+				)}
 			</header>
-			<Page {...props} />
-		</>
+			{/* The key starts every page at the top. */}
+			<main key={page}>
+				<div className={isEditing ? "grid editing" : "grid"}>
+					<Page {...props} />
+				</div>
+			</main>
+		</LayoutContext.Provider>
 	);
 }
