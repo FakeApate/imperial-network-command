@@ -147,19 +147,35 @@ summary .note { margin-left: auto; }
 .fixed .scroll { container-type: size; }
 .fixed .go .board { max-height: calc(100cqh - 26px); }
 .section[data-id="go"] .scroll { overflow: hidden; }
+.go .board { overflow: hidden; }
 .go .board line { stroke: var(--line); stroke-width: 0.4; }
-.go .board line.own { stroke: var(--accent); stroke-width: 0.8; }
-.go .board line.enemy { stroke: var(--muted); stroke-width: 0.8; }
+.go .board line.own { stroke: var(--accent); stroke-width: 0.5; }
+.go .board line.enemy { stroke: var(--muted); stroke-width: 0.5; }
+/* Short pulses that run along our links. */
+.go .board line.packet {
+	stroke: var(--ink);
+	stroke-width: 0.9;
+	stroke-dasharray: 2 18;
+	animation: packet 1.6s linear infinite;
+}
+.go .board text { fill: var(--muted); font-size: 3.6px; text-anchor: middle; }
 .go circle { fill: var(--muted); }
-.go circle.own { fill: var(--accent); filter: drop-shadow(0 0 2px #ff4a3d99); }
-.go circle.enemy { fill: var(--surface); stroke: var(--ink); stroke-width: 0.8; }
-.go circle.last {
+.go circle.own { fill: #7d241e; stroke: var(--accent); stroke-width: 0.6; }
+.go circle.enemy { fill: var(--surface); stroke: var(--muted); stroke-width: 0.6; }
+.go .dead { stroke: var(--line); stroke-width: 0.5; }
+.go .target {
 	fill: none;
 	stroke: var(--ink);
-	stroke-width: 0.5;
-	stroke-dasharray: 2 2;
+	stroke-width: 0.6;
 	animation: pulse 1.6s ease-in-out infinite;
 }
+/* The same sweep as over the income chart, here it lights up the grid that it passes. */
+.go .scan { animation: scan 6s linear infinite; }
+.go .board line.scan { stroke: #ff4a3daa; }
+.go .board .lit line { stroke: var(--accent); stroke-width: 0.7; }
+.go .lit circle { fill: var(--accent); }
+.go .lit circle.own { fill: var(--accent); stroke: var(--ink); }
+.go .lit circle.enemy { fill: var(--surface); stroke: var(--ink); stroke-width: 1; }
 
 .jobs { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px 24px; }
 .job { padding-left: 12px; border-left: 2px solid var(--line); }
@@ -289,9 +305,12 @@ input:focus-visible { outline: 1px solid var(--accent); }
 .setting p { flex: 1 1 320px; margin: 0; color: var(--muted); }
 
 @keyframes sweep { from { transform: translateX(-100%); } to { transform: translateX(100vw); } }
+@keyframes packet { to { stroke-dashoffset: -20; } }
+/* Goes on until the light behind the line has left the board as well. */
+@keyframes scan { to { transform: translateX(130%); } }
 @keyframes pulse { 50% { opacity: 0.35; } }
 @media (prefers-reduced-motion: reduce) {
-	.chart::after { display: none; }
+	.chart::after, .go .scan { display: none; }
 	* { animation: none !important; transition: none !important; }
 }
 `;
