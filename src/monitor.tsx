@@ -19,8 +19,15 @@ function getGameFonts(): string {
 		.join("\n");
 }
 
-/** Opens an empty game window. Returns null if the game blocks it or it does not load. */
+/** The open window, shared with the next monitor so that it can take the window over. */
+const shared = globalThis as { monitorWindow?: Window };
+
+/**
+ * Returns the window of an earlier monitor or opens a new one.
+ * Returns null if the game blocks it or it does not load.
+ */
 async function openWindow(ns: NS): Promise<Window | null> {
+	if (shared.monitorWindow && !shared.monitorWindow.closed) return shared.monitorWindow;
 	// The game only allows windows for its own files, so this opens a small one and replaces it.
 	const address = new URL("dist/OFL.txt", globalThis.location.href).href;
 	const popup = globalThis.open(address, "monitor", "popup,width=1020,height=980");
@@ -29,9 +36,8 @@ async function openWindow(ns: NS): Promise<Window | null> {
 		if (popup.location.href !== address || popup.document.readyState !== "complete") continue;
 		popup.document.title = "Monitor";
 		popup.document.body.textContent = "";
-		const style = popup.document.createElement("style");
-		style.textContent = getGameFonts() + MONITOR_STYLE;
-		popup.document.head.append(style);
+		popup.document.head.append(popup.document.createElement("style"));
+		shared.monitorWindow = popup;
 		return popup;
 	}
 	popup?.close();
@@ -48,7 +54,10 @@ function handle(ns: NS, action: Action): void {
 	if (ns.run(action.script) === 0) ns.tprint(`ERROR: Could not start ${action.script}`);
 }
 
-/** Shows all running work live in a separate window and changes the settings, until it is closed. */
+/**
+ * Shows all running work live in a separate window and changes the settings, until it is closed.
+ * Run it again to apply a new version, it takes over the window and the old monitor stops.
+ */
 export async function main(ns: NS): Promise<void> {
 	ns.disableLog("ALL");
 	const popup = await openWindow(ns);
@@ -56,17 +65,25 @@ export async function main(ns: NS): Promise<void> {
 		ns.tprint("ERROR: Could not open the monitor window");
 		return;
 	}
-	ns.atExit(() => popup.close());
+	const { body, head } = popup.document;
+	const pid = String(ns.pid);
+	body.dataset.pid = pid;
+	const isOwner = () => body.dataset.pid === pid;
+	ns.atExit(() => {
+		if (isOwner()) popup.close();
+	});
+	const style = head.querySelector("style");
+	if (style) style.textContent = getGameFonts() + MONITOR_STYLE;
 
 	// Clicks wait here for the main loop, because ns must not be used in a click handler.
 	const actions: Action[] = [];
-	while (!popup.closed) {
+	while (!popup.closed && isOwner()) {
 		ReactDOM.render(
 			<MonitorView
 				snapshot={takeSnapshot(ns)}
 				dispatch={(action) => actions.push(action)}
 			/>,
-			popup.document.body,
+			body,
 		);
 		const refreshAt = Date.now() + REFRESH_MS;
 		while (Date.now() < refreshAt && actions.length === 0) await ns.sleep(CLICK_CHECK_MS);
