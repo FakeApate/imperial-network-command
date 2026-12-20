@@ -38,13 +38,15 @@ async function playGame(ns: NS): Promise<void> {
 
 /**
  * Plays IPvGO until stopped. Usage: run go.js [opponent] [board size]
- * An unfinished game against another opponent is given up.
+ * Without an opponent it stays with the last one. An unfinished game against another
+ * opponent is given up.
  */
 export async function main(ns: NS): Promise<void> {
 	ns.disableLog("ALL");
-	const opponent = (ns.args[0] ?? "Netburners") as Opponent;
+	const current = ns.go.getOpponent();
+	const opponent = (ns.args[0] ?? (current === "No AI" ? "Netburners" : current)) as Opponent;
 	const size = (ns.args[1] ?? 7) as 5 | 7 | 9 | 13;
-	if (ns.go.getOpponent() !== opponent) ns.go.resetBoardState(opponent, size);
+	if (current !== opponent) ns.go.resetBoardState(opponent, size);
 	while (true) {
 		await playGame(ns);
 		const { blackScore, whiteScore } = ns.go.getGameState();

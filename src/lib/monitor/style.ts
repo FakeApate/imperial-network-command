@@ -118,6 +118,10 @@ summary .note { margin-left: auto; }
 .value { font-size: 22px; text-shadow: 0 0 12px #ff4a3d99; }
 
 .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 12px 24px; }
+.jobs { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px 24px; }
+.job { padding-left: 12px; border-left: 2px solid var(--line); }
+.job .label { flex: 1; color: var(--ink); }
+.job p { margin: 2px 0 0; color: var(--muted); }
 .group { display: flex; align-items: center; gap: 4px; }
 .group .label { margin-right: 6px; }
 .controls .group { flex-wrap: wrap; align-content: start; padding-left: 12px; border-left: 2px solid var(--line); }

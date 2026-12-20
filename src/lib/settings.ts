@@ -4,6 +4,10 @@ const FILE = "settings.txt";
 
 /** Settings of the manager, changed in the monitor. */
 export interface Settings {
+	/** Whether the targets are hacked. Running jobs still finish after it is turned off. */
+	hack: boolean;
+	/** Whether ports are opened to gain root access on new servers. */
+	root: boolean;
 	/** Part of the money that each batch steals. */
 	steal: number;
 	/** Limit of running batches for all targets. Each has at least four scripts. */
@@ -12,6 +16,8 @@ export interface Settings {
 	share: boolean;
 	/** Part of the idle RAM that is shared. */
 	sharePart: number;
+	/** Whether idle RAM trains our hacking skill. */
+	train: boolean;
 	/** Part of the idle RAM that trains our hacking skill. Sharing comes first. */
 	trainPart: number;
 	/** Whether cloud servers are bought and upgraded. */
@@ -21,10 +27,13 @@ export interface Settings {
 }
 
 const DEFAULTS: Settings = {
+	hack: true,
+	root: true,
 	steal: 0.25,
 	maxBatches: 1500,
 	share: true,
 	sharePart: 0.1,
+	train: true,
 	trainPart: 0.75,
 	buyServers: true,
 	buyBudget: 0.1,

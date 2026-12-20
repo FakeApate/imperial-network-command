@@ -60,6 +60,16 @@ export function SettingsPage(props: { snapshot: Snapshot; dispatch: Dispatch }) 
 					/>
 				</div>
 				<div className="setting">
+					<p>Raises our hacking level with the idle RAM.</p>
+					<Choice
+						label="Train hacking"
+						options={[true, false]}
+						value={settings.train}
+						format={formatSwitch}
+						onChange={(train) => change({ train })}
+					/>
+				</div>
+				<div className="setting">
 					<p>Part of the idle RAM that raises our hacking level. Sharing comes first.</p>
 					<Choice
 						label="Idle RAM to train"

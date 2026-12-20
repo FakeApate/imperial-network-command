@@ -1,5 +1,6 @@
 import { formatCount, formatNumber, formatPercent, formatRam, formatTime } from "lib/format";
 import { BAR_COUNT, BAR_MS } from "lib/income";
+import { JobsPanel } from "lib/monitor/jobs";
 import { LayoutContext, useLayoutStore } from "lib/monitor/layout";
 import { mergeServers, Snapshot, sum, Target, WORKERS } from "lib/monitor/model";
 import {
@@ -7,7 +8,6 @@ import {
 	Choice,
 	COLORS,
 	Dispatch,
-	formatSwitch,
 	getRamParts,
 	StackedBar,
 	STEAL_OPTIONS,
@@ -40,13 +40,6 @@ function Controls({ settings, dispatch }: { settings: Settings; dispatch: Dispat
 				value={settings.steal}
 				format={formatPercent}
 				onChange={(steal) => change({ steal })}
-			/>
-			<Choice
-				label="Share RAM"
-				options={[true, false]}
-				value={settings.share}
-				format={formatSwitch}
-				onChange={(share) => change({ share })}
 			/>
 			<div className="group">
 				<span className="label">Restart</span>
@@ -239,6 +232,7 @@ function OverviewPage(props: PageProps) {
 					</div>
 				))}
 			</Section>
+			<JobsPanel snapshot={snapshot} dispatch={dispatch} />
 			<Controls settings={snapshot.settings} dispatch={dispatch} />
 			<Income income={income} />
 			<Ram snapshot={snapshot} />
