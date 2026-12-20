@@ -44,6 +44,7 @@ function handle(ns: NS, action: Action): void {
 		return;
 	}
 	ns.scriptKill(action.script, "home");
+	if (action.type === "stop") return;
 	if (ns.run(action.script) === 0) ns.tprint(`ERROR: Could not start ${action.script}`);
 }
 

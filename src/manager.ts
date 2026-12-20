@@ -116,7 +116,9 @@ function useIdleRam(ns: NS, hosts: string[], rooted: string[], settings: Setting
 	const all = sum(hosts.map((host) => ns.getServerMaxRam(host)));
 	const least = Math.min(MIN_SHARE_THREADS * SHARE.ram, all * MIN_SHARE_PART);
 	const shared = settings.share ? Math.max(least, idle * settings.sharePart) : 0;
-	const trained = Math.max(0, Math.min(idle * settings.trainPart, idle - shared));
+	const trained = settings.train
+		? Math.max(0, Math.min(idle * settings.trainPart, idle - shared))
+		: 0;
 	adjust(ns, SHARE, sharing, Math.floor(shared / SHARE.ram));
 	const trainer = findTrainer(ns, rooted);
 	if (trainer) adjust(ns, TRAIN, training, Math.floor(trained / TRAIN.ram), trainer);
@@ -215,18 +217,20 @@ export async function main(ns: NS): Promise<void> {
 		if (Date.now() - lastCheck >= CHECK_MS) {
 			lastCheck = Date.now();
 			recordIncome(ns);
-			const rooted = findServers(ns).filter((host) => gainRoot(ns, host));
+			settings = readSettings(ns);
+			const rooted = findServers(ns).filter((host) =>
+				settings.root ? gainRoot(ns, host) : ns.hasRootAccess(host),
+			);
 			for (const host of rooted.filter((host) => !ready.has(host))) {
 				ns.scriptKill("hack.js", host);
 				if (ns.scp([...JOB_SCRIPTS, SHARE.script, TRAIN.script], host, "home")) ready.add(host);
 			}
-			settings = readSettings(ns);
 			if (settings.buyServers && getUsage(ns, [...ready]) > BUY_USAGE) {
 				expandCloud(ns, ns.getServerMoneyAvailable("home") * settings.buyBudget);
 			}
 			useIdleRam(ns, [...ready], rooted, settings);
 			targets = rooted
-				.filter((host) => isTarget(ns, host))
+				.filter((host) => settings.hack && isTarget(ns, host))
 				.sort((a, b) => rate(ns, b) - rate(ns, a));
 		}
 		const pool = getPool(ns, [...ready]);
