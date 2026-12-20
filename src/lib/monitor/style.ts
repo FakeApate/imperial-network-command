@@ -10,9 +10,27 @@ export const MONITOR_STYLE = `
 	/* Size of a display cell with the dark line after it. */
 	--cell: 7px;
 	color-scheme: dark;
-	scrollbar-color: var(--line) var(--surface);
 }
 * { box-sizing: border-box; }
+/* Cells like in the bars. The clear border keeps the content away from them. */
+::-webkit-scrollbar { width: 12px; height: 12px; }
+::-webkit-scrollbar-button { display: none; }
+::-webkit-scrollbar-corner { background: none; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-thumb {
+	border: 0 solid transparent;
+	background: repeating-linear-gradient(var(--cells) 0 6px, transparent 6px var(--cell))
+		padding-box;
+}
+::-webkit-scrollbar-track { --cells: var(--track); }
+::-webkit-scrollbar-thumb { --cells: #8f2c24; }
+::-webkit-scrollbar-thumb:hover, ::-webkit-scrollbar-thumb:active { --cells: var(--accent); }
+::-webkit-scrollbar-track:vertical, ::-webkit-scrollbar-thumb:vertical { border-left-width: 8px; }
+::-webkit-scrollbar-track:horizontal, ::-webkit-scrollbar-thumb:horizontal {
+	border-top-width: 8px;
+	background-image: repeating-linear-gradient(
+		90deg, var(--cells) 0 6px, transparent 6px var(--cell)
+	);
+}
 body {
 	display: flex;
 	flex-direction: column;
