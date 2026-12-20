@@ -1,6 +1,7 @@
 import { formatPercent } from "lib/format";
 import { Snapshot } from "lib/monitor/model";
 import { Choice, Dispatch, formatSwitch, STEAL_OPTIONS } from "lib/monitor/parts";
+import { Section } from "lib/monitor/section";
 import React from "lib/react";
 import { Settings } from "lib/settings";
 
@@ -15,8 +16,7 @@ export function SettingsPage(props: { snapshot: Snapshot; dispatch: Dispatch }) 
 	const change = (settings: Partial<Settings>) => props.dispatch({ type: "change", settings });
 	return (
 		<>
-			<div className="panel">
-				<div className="label">Hacking</div>
+			<Section id="settings-hacking" title="Hacking">
 				<div className="setting">
 					<p>Part of the money that one batch takes. More pays more, but needs more RAM.</p>
 					<Choice
@@ -37,9 +37,8 @@ export function SettingsPage(props: { snapshot: Snapshot; dispatch: Dispatch }) 
 						onChange={(maxBatches) => change({ maxBatches })}
 					/>
 				</div>
-			</div>
-			<div className="panel">
-				<div className="label">Idle RAM</div>
+			</Section>
+			<Section id="settings-idle" title="Idle RAM">
 				<div className="setting">
 					<p>Raises the reputation gain from faction work.</p>
 					<Choice
@@ -70,9 +69,8 @@ export function SettingsPage(props: { snapshot: Snapshot; dispatch: Dispatch }) 
 						onChange={(trainPart) => change({ trainPart })}
 					/>
 				</div>
-			</div>
-			<div className="panel">
-				<div className="label">Cloud servers</div>
+			</Section>
+			<Section id="settings-cloud" title="Cloud servers">
 				<div className="setting">
 					<p>Buys and upgrades servers when the jobs use more than 80% of the RAM.</p>
 					<Choice
@@ -93,7 +91,7 @@ export function SettingsPage(props: { snapshot: Snapshot; dispatch: Dispatch }) 
 						onChange={(buyBudget) => change({ buyBudget })}
 					/>
 				</div>
-			</div>
+			</Section>
 		</>
 	);
 }

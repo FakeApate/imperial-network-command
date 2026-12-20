@@ -1,6 +1,7 @@
 import { formatCount, formatPercent, formatRam, formatTime } from "lib/format";
 import { mergeServers, Snapshot, sum, Task } from "lib/monitor/model";
 import { Button, COLORS, getRamParts, StackedBar } from "lib/monitor/parts";
+import { Section } from "lib/monitor/section";
 import React from "lib/react";
 
 /** Servers with their own meter, home and the cloud servers. The others share one. */
@@ -27,7 +28,7 @@ function Meters({ snapshot }: { snapshot: Snapshot }) {
 	const meters = snapshot.servers.slice(0, METER_COUNT);
 	if (rest.length > 0) meters.push(mergeServers(`${rest.length} more`, rest));
 	return (
-		<div className="panel meters">
+		<Section id="servers" title="Servers" className="meters">
 			{meters.map(({ host, ram, maxRam }) => (
 				<div className="meter" key={host}>
 					<span>{host}</span>
@@ -37,7 +38,7 @@ function Meters({ snapshot }: { snapshot: Snapshot }) {
 					</span>
 				</div>
 			))}
-		</div>
+		</Section>
 	);
 }
 
@@ -55,21 +56,21 @@ export function TasksPage({ snapshot }: { snapshot: Snapshot }) {
 	return (
 		<>
 			<Meters snapshot={snapshot} />
-			<div className="panel row">
-				<input
-					type="search"
-					aria-label="Filter tasks"
-					placeholder="Filter by script, target or server"
-					value={filter}
-					onChange={(event) => setFilter(event.target.value)}
-				/>
-				<span className="label">
-					{formatCount(sum(tasks.map((task) => task.pids.length)))} scripts,{" "}
-					{formatCount(sum(tasks.map((task) => task.threads)))} threads,{" "}
-					{formatRam(sum(tasks.map((task) => task.ram)), 1)}
-				</span>
-			</div>
-			<div className="panel tasks">
+			<Section id="tasks" title="Tasks" className="tasks">
+				<div className="row filter">
+					<input
+						type="search"
+						aria-label="Filter tasks"
+						placeholder="Filter by script, target or server"
+						value={filter}
+						onChange={(event) => setFilter(event.target.value)}
+					/>
+					<span className="label">
+						{formatCount(sum(tasks.map((task) => task.pids.length)))} scripts,{" "}
+						{formatCount(sum(tasks.map((task) => task.threads)))} threads,{" "}
+						{formatRam(sum(tasks.map((task) => task.ram)), 1)}
+					</span>
+				</div>
 				<table>
 					<thead>
 						<tr>
@@ -108,7 +109,7 @@ export function TasksPage({ snapshot }: { snapshot: Snapshot }) {
 						))}
 					</tbody>
 				</table>
-			</div>
+			</Section>
 		</>
 	);
 }
