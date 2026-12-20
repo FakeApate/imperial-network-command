@@ -1,75 +1,109 @@
-# Typescript template for Bitburner's Remote File API
+# Imperial Network Command
 
-The official template for synchronizing Typescript/Javascript from your computer to the game.
+A live dashboard and automation scripts for [Bitburner](https://github.com/bitburner-official/bitburner-src),
+a single-player programming game.
 
-## About
+![The overview page with money, income, RAM, an IPvGO game, targets and background jobs](docs/overview.gif)
 
-This template uses the Typescript compiler and the Remote File API system to synchronize Typescript to your game.
-Due to the usage of the RFA system, it works with Web and Electron (Steam) versions of the game.
+The monitor opens in its own window and updates every second. It has four pages:
 
-### How to use this template
+- **Overview**: money, hacking income, RAM by job, the IPvGO board, the state of every target,
+  the next steps and switches for the background jobs. Click the board to see the results.
+- **Tasks**: RAM use of every server and all running scripts, with a filter and sorting.
+- **Stats**: number of resets, the current BitNode and all multipliers.
+- **Settings**: limits for hacking, idle RAM and buying servers.
 
-Write all your typescript source code in the `/src` directory
+Press `Edit` to move and resize the panels on a grid. The game remembers the layout.
 
-To autocompile and send changed files as you save, run `npm run watch` in a terminal.
-Have it running in the background so that it all happens automatically.
+Everything here runs inside the game. The servers are fictional, nothing touches a real network.
 
-For Bitburner to receive any files, you need to enter the port `npm run watch` logs to the terminal
-in the Remote API section of the game settings, and press the connect button.
+## Install
 
-## Advanced
-### Imports
+Requires [Node.js](https://nodejs.org) and Bitburner 3. Tested with the Steam version only.
 
-To ensure both the game and typescript have no issues with import paths, your import statements should follow a few formatting rules:
-
-- Paths must be absolute from the root of `src/`, which will be equivalent to the root directory of your home drive
-- Paths must contain no leading slash
-- Paths must end with no file extension
-
-#### Examples:
-
-To import `helperFunction` from the file `helpers.ts` located in the directory `src/lib/`:
-
-```js
-import { helperFunction } from "lib/helpers";
+```sh
+git clone https://github.com/FakeApate/imperial-network-command.git
+cd imperial-network-command
+npm install
+npm run watch
 ```
 
-To import all functions from the file `helpers.ts` located in the `src/lib/` directory as the namespace `helpers`:
+In the game, open `Options` -> `Remote API`, enter port `12525` and press `Connect`. Save a file in
+`src/` to push it to the game, or use the option below to push all files when the game connects:
 
-```js
-import * as helpers from "lib/helpers";
+```json
+"pushAllOnConnection": true
 ```
 
-To import `someFunction` from the file `main.ts` located in the `src/` directory:
+It is in `filesync.json` and off by default. Files with the same name in the game are overwritten.
 
-```js
-import { someFunction } from "main";
+## Usage
+
+Run this in the terminal of the game:
+
+```sh
+run start.js
 ```
 
-### Debugging
+It starts the monitor, the manager, the contract solver and `claude.js`. Together they need about
+83 GB of free RAM on home. The manager uses all free RAM on every rooted server.
 
-For debugging bitburner on Steam you will need to enable a remote debugging port. This can be done by rightclicking bitburner in your Steam library and selecting properties. There you need to add `--remote-debugging-port=9222` [Thanks @DarkMio]
+Each script also runs on its own:
 
-### Using React
-Some `ns` functions, like [`ns.printRaw()`](https://github.com/bitburner-official/bitburner-src/blob/dev/markdown/bitburner.ns.printraw.md) allows you to render React components into the game interface. 
+| Script | RAM | Purpose |
+|---|---|---|
+| `monitor.js` | 42.5 GB | Shows the monitor. Run it again to apply a new version in the open window. |
+| `manager.js` | 17.05 GB | Roots servers, hacks in batches, buys servers, uses idle RAM to share and train. |
+| `contracts.js` | 20 GB | Solves coding contracts. |
+| `go.js [opponent] [size]` | 9.7 GB | Plays IPvGO until stopped. |
+| `deploy.js <target>` | 4.9 GB | Fills all rooted servers except home with simple hacking scripts. |
+| `claude.js` | 2.7 GB | Runs code that `build/ns.js` sends from the computer. |
 
-The game already exposes the `React` and `ReactDOM` objects globally, but in order to work with strongly typed versions in `.ts` files, you can use the included typings. To do this, use the following import:
+## Configuration
 
-`import React, { ReactDOM } from '@react'`
+Change the settings in the monitor. They are saved as JSON in `settings.txt` on home.
 
-Support for jsx is also included, so if you use the `.tsx` file ending, you can do something like:
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `hack` | boolean | `true` | Hack the targets. Running jobs still finish after it is turned off. |
+| `root` | boolean | `true` | Gain root access on new servers. |
+| `steal` | number | `0.25` | Part of the money that each batch steals. |
+| `maxBatches` | number | `1500` | Limit of running batches for all targets. |
+| `share` | boolean | `true` | Share RAM to raise the reputation gain. |
+| `sharePart` | number | `0.1` | Part of the idle RAM that is shared. |
+| `train` | boolean | `true` | Train the hacking skill with idle RAM. |
+| `trainPart` | number | `0.75` | Part of the idle RAM that trains the hacking skill. |
+| `buyServers` | boolean | `true` | Buy and upgrade cloud servers. |
+| `buyBudget` | number | `0.1` | Largest part of the money that a single purchase may cost. |
 
-```ts
-import { NS } from '@ns';
-import React from '@react';
+## Development
 
-interface IMyContentProps {
-  name: string
-}
+`npm run watch` compiles `src/` to `dist/` and pushes changed files to the game. The game sends its
+API types back as `NetscriptDefinitions.d.ts` when it connects.
 
-const MyContent = ({name}: IMyContentProps) => <span>Hello {name}</span>;
+Check a change:
 
-export default async function main(ns: NS){
-  ns.printRaw(<MyContent name="Your name"></MyContent>);
-}
+```sh
+npx tsc --noEmit
+npx eslint src
 ```
+
+There is no test suite. Verify the behavior in the game.
+
+Two scripts control the game from the computer. `build/ns.js` needs `claude.js` running in the game:
+
+```sh
+node build/ns.js "return ns.scan()"
+```
+
+`build/gui.js` needs the launch option `--remote-debugging-port=9222`, which lets any program on the
+computer control the game:
+
+```sh
+node build/gui.js screenshot game.png
+```
+
+## License
+
+This repository has no license file. The build setup comes from
+[bitburner-official/typescript-template](https://github.com/bitburner-official/typescript-template).
