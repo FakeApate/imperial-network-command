@@ -86,6 +86,22 @@ export interface Task {
 	seconds: number | null;
 }
 
+type GoStats = ReturnType<NS["go"]["analysis"]["getStats"]>;
+
+/** The IPvGO game. */
+export interface GoGame {
+	/** Columns from left to right, each from bottom to top: X is ours, O theirs, # is dead. */
+	board: string[];
+	/** Column and row of the last stone, or null after a pass. */
+	lastMove: [number, number] | null;
+	opponent: string;
+	ownScore: number;
+	enemyScore: number;
+	moves: number;
+	/** Results against this opponent, undefined before the first game. */
+	stats: GoStats[keyof GoStats];
+}
+
 /** The BitNode, the resets and the multipliers of the player. */
 export interface Stats {
 	node: number;
@@ -126,6 +142,7 @@ export interface Snapshot {
 	lockedTargets: LockedTarget[];
 	/** Latest messages of the contract solver, or null if it is not running. */
 	contracts: string[] | null;
+	go: GoGame;
 	stats: Stats;
 	settings: Settings;
 }
@@ -239,6 +256,20 @@ function getLockedTargets(ns: NS, hosts: string[]): LockedTarget[] {
 		.slice(0, LOCKED_COUNT);
 }
 
+function getGo(ns: NS): GoGame {
+	const opponent = ns.go.getOpponent();
+	const { previousMove, blackScore, whiteScore } = ns.go.getGameState();
+	return {
+		board: ns.go.getBoardState(),
+		lastMove: previousMove,
+		opponent,
+		ownScore: blackScore,
+		enemyScore: whiteScore,
+		moves: ns.go.getMoveHistory().length,
+		stats: ns.go.analysis.getStats()[opponent],
+	};
+}
+
 function getStats(ns: NS): Stats {
 	const { currentNode, ownedSF, lastAugReset, lastNodeReset } = ns.getResetInfo();
 	const installs = recordInstalls(ns);
@@ -287,6 +318,7 @@ export function takeSnapshot(ns: NS): Snapshot {
 		contracts: ns.isRunning("contracts.js", "home")
 			? ns.getScriptLogs("contracts.js", "home").slice(-3)
 			: null,
+		go: getGo(ns),
 		stats: getStats(ns),
 		settings: readSettings(ns),
 	};
