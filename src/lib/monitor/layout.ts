@@ -27,6 +27,9 @@ const DEFAULTS: Layout = {
 	below: null,
 };
 
+/** Other defaults for single sections. The Go board is about square at this width. */
+const SECTION_DEFAULTS: Layouts = { go: { columns: 4 } };
+
 /** The layout of all sections and the functions to change it. */
 export interface LayoutStore {
 	isEditing: boolean;
@@ -65,7 +68,7 @@ export function useLayoutStore(): LayoutStore {
 		globalThis.localStorage.setItem(STORAGE_KEY, JSON.stringify(layouts));
 	}, [layouts]);
 
-	const get = (id: string) => ({ ...DEFAULTS, ...layouts[id] });
+	const get = (id: string) => ({ ...DEFAULTS, ...SECTION_DEFAULTS[id], ...layouts[id] });
 	const items = fittingRows
 		.map(([id, fitting]) => ({ id, fitting, ...get(id) }))
 		.sort((a, b) => a.order - b.order)

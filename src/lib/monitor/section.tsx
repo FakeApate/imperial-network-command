@@ -115,7 +115,7 @@ export function Section(props: {
 	return (
 		<section
 			data-id={id}
-			className="panel section"
+			className={isOpen && rows !== null ? "panel section fixed" : "panel section"}
 			style={{
 				gridColumn: `${column + 1} / span ${columns}`,
 				gridRow: `${row + 1} / span ${shownRows}`,

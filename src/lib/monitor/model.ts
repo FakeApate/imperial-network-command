@@ -1,5 +1,6 @@
 import { Multipliers, NS } from "@ns";
 import { readLandings } from "lib/batch/landings";
+import { GoResult, readGoHistory } from "lib/goHistory";
 import { readIncome } from "lib/income";
 import { recordInstalls } from "lib/installs";
 import { findPath, findServers, isProfitable, isTarget } from "lib/network";
@@ -100,6 +101,8 @@ export interface GoGame {
 	moves: number;
 	/** Results against this opponent, undefined before the first game. */
 	stats: GoStats[keyof GoStats];
+	/** Recorded games against this opponent, oldest first. */
+	history: GoResult[];
 }
 
 /** The BitNode, the resets and the multipliers of the player. */
@@ -267,6 +270,7 @@ function getGo(ns: NS): GoGame {
 		enemyScore: whiteScore,
 		moves: ns.go.getMoveHistory().length,
 		stats: ns.go.analysis.getStats()[opponent],
+		history: readGoHistory(ns).filter((game) => game.opponent === opponent),
 	};
 }
 

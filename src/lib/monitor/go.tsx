@@ -1,12 +1,11 @@
 import { formatNumber } from "lib/format";
+import { GoChart } from "lib/monitor/goChart";
 import { GoGame, Snapshot } from "lib/monitor/model";
 import { Section } from "lib/monitor/section";
 import React from "lib/react";
 
 /** Distance between two points in units of the drawing. */
 const STEP = 20;
-/** A hexagon around the center. */
-const STONE = "-7,0 -3.5,-6 3.5,-6 7,0 3.5,6 -3.5,6";
 /** The player is always black. */
 const SIDES: Partial<Record<string, string>> = { X: "own", O: "enemy" };
 
@@ -37,17 +36,13 @@ function Board({ board, lastMove }: Pick<GoGame, "board" | "lastMove">) {
 			)),
 	);
 	return (
-		<svg viewBox={`0 0 ${size * STEP} ${size * STEP}`} role="img" aria-label="Go board">
+		<svg className="board" viewBox={`0 0 ${size * STEP} ${size * STEP}`} role="img" aria-label="Go board">
 			{links}
 			{points.map(({ x, y, state }) => (
 				<g key={`${x} ${y}`} transform={`translate(${getX(x)} ${getY(y)})`}>
-					{SIDES[state] ? (
-						<polygon className={SIDES[state]} points={STONE} />
-					) : (
-						<circle r={1.5} />
-					)}
+					<circle className={SIDES[state]} r={SIDES[state] ? 4 : 0.8} />
 					{lastMove?.[0] === x && lastMove[1] === y && (
-						<circle className="last" r={9.5} />
+						<circle className="last" r={7} />
 					)}
 				</g>
 			))}
@@ -55,46 +50,48 @@ function Board({ board, lastMove }: Pick<GoGame, "board" | "lastMove">) {
 	);
 }
 
-/** Shows the running IPvGO game and the results against its opponent. */
-export function GoPanel({ go, isPlaying }: { go: Snapshot["go"]; isPlaying: boolean }) {
-	const { opponent, ownScore, enemyScore, moves, stats } = go;
+function Results({ moves, stats, history }: GoGame) {
 	const facts = [
 		["Moves", String(moves)],
 		["Won / lost", `${stats?.wins ?? 0} / ${stats?.losses ?? 0}`],
-		["Win streak", String(stats?.winStreak ?? 0)],
-		["Bonus", `+${formatNumber(stats?.bonusPercent ?? 0, 2)}% ${stats?.bonusDescription ?? ""}`],
+		["Win streak / best", `${stats?.winStreak ?? 0} / ${stats?.highestWinStreak ?? 0}`],
+		[stats?.bonusDescription ?? "Bonus", `+${formatNumber(stats?.bonusPercent ?? 0, 2)}%`],
 	];
+	return (
+		<>
+			{facts.map(([name, value]) => (
+				<span className="row" key={name}>
+					<span className="label">{name}</span>
+					<span>{value}</span>
+				</span>
+			))}
+			<GoChart games={history} />
+		</>
+	);
+}
+
+/** Shows the running IPvGO game. A click switches between the board and the results. */
+export function GoPanel({ go, isPlaying }: { go: Snapshot["go"]; isPlaying: boolean }) {
+	const [showResults, setShowResults] = React.useState(false);
 	return (
 		<Section
 			id="go"
-			title={`IPvGO against ${opponent}`}
-			note={isPlaying ? "" : "The player is off"}
+			title={`IPvGO: ${go.opponent}`}
+			note={isPlaying ? `${go.ownScore} : ${go.enemyScore}` : "Off"}
 			className="go"
 		>
-			<Board board={go.board} lastMove={go.lastMove} />
-			<div className="results">
-				<div className="row">
-					<div className="own">
-						<div className="label">Us</div>
-						<div className="value">{ownScore}</div>
-					</div>
-					<div className="enemy right">
-						<div className="label">{opponent}</div>
-						<div className="value">{enemyScore}</div>
-					</div>
-				</div>
-				<div className="balance">
-					{/* One point each avoids an empty bar at the start. */}
-					<div style={{ flex: ownScore + 1 }} />
-					<div style={{ flex: enemyScore + 1 }} />
-				</div>
-				{facts.map(([name, value]) => (
-					<div className="row" key={name}>
-						<span className="label">{name}</span>
-						<span>{value}</span>
-					</div>
-				))}
-			</div>
+			<button
+				title={showResults ? "Show the board" : "Show the results"}
+				onClick={() => setShowResults(!showResults)}
+			>
+				{/* Both stay in place, so that the panel keeps its size. */}
+				<span className={showResults ? "hidden" : ""}>
+					<Board board={go.board} lastMove={go.lastMove} />
+				</span>
+				<span className={showResults ? "results" : "results hidden"}>
+					<Results {...go} />
+				</span>
+			</button>
 		</Section>
 	);
 }

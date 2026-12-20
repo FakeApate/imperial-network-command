@@ -119,26 +119,47 @@ summary .note { margin-left: auto; }
 
 .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 12px 24px; }
 /* Our stones are filled and the others are only outlines, so it also works without colors. */
-.go { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 32px; }
-.go svg { flex: 0 1 280px; min-width: 180px; }
-.go line { stroke: var(--line); stroke-width: 1; }
-.go line.own { stroke: var(--accent); stroke-width: 2.5; }
-.go line.enemy { stroke: var(--muted); stroke-width: 2.5; }
+.go button, .go button:hover, .go button:active {
+	display: grid;
+	width: 100%;
+	padding: 0;
+	border: 0;
+	background: none;
+	clip-path: none;
+	color: inherit;
+	font: inherit;
+	letter-spacing: normal;
+	text-transform: none;
+}
+.go button > span { grid-area: 1 / 1; }
+.go .hidden { visibility: hidden; }
+.results { display: flex; flex-direction: column; gap: 4px; padding: 8px 4px; }
+.market { flex: 1; display: flex; flex-direction: column; gap: 6px; min-height: 60px; margin-top: 8px; }
+.plot { position: relative; flex: 1; }
+/* Out of the layout, so that it only takes the space that is left. */
+.plot svg { position: absolute; width: 100%; height: 100%; left: 0; overflow: visible; }
+.market line { stroke: var(--line); vector-effect: non-scaling-stroke; }
+.market rect { stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.market .won { fill: var(--accent); stroke: var(--accent); }
+.market .lost { fill: var(--surface); stroke: var(--ink); }
+.go .board { display: block; width: 100%; max-width: 480px; margin: auto; }
+/* With a height set by the user the board fits below the title instead of scrolling. */
+.fixed .scroll { container-type: size; }
+.fixed .go .board { max-height: calc(100cqh - 26px); }
+.section[data-id="go"] .scroll { overflow: hidden; }
+.go .board line { stroke: var(--line); stroke-width: 0.4; }
+.go .board line.own { stroke: var(--accent); stroke-width: 0.8; }
+.go .board line.enemy { stroke: var(--muted); stroke-width: 0.8; }
 .go circle { fill: var(--muted); }
-.go polygon { stroke-width: 1.5; }
-.go polygon.own { fill: var(--accent); stroke: var(--accent); filter: drop-shadow(0 0 3px var(--accent)); }
-.go polygon.enemy { fill: var(--surface); stroke: var(--ink); }
+.go circle.own { fill: var(--accent); filter: drop-shadow(0 0 2px #ff4a3d99); }
+.go circle.enemy { fill: var(--surface); stroke: var(--ink); stroke-width: 0.8; }
 .go circle.last {
 	fill: none;
 	stroke: var(--ink);
-	stroke-dasharray: 4 3;
+	stroke-width: 0.5;
+	stroke-dasharray: 2 2;
 	animation: pulse 1.6s ease-in-out infinite;
 }
-.results { flex: 1 1 240px; display: grid; gap: 6px; }
-.results .own .value { color: var(--accent); }
-.balance { display: flex; gap: 3px; height: 10px; margin-bottom: 6px; }
-.balance > div { background: var(--accent); transition: flex 0.4s; }
-.balance > div + div { background: none; border: 1px solid var(--ink); }
 
 .jobs { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px 24px; }
 .job { padding-left: 12px; border-left: 2px solid var(--line); }
