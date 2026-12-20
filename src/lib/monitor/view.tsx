@@ -1,6 +1,6 @@
 import { formatCount, formatNumber, formatPercent, formatRam, formatTime } from "lib/format";
 import { BAR_COUNT, BAR_MS } from "lib/income";
-import { getSectionIds, LayoutContext, useLayoutStore } from "lib/monitor/layout";
+import { LayoutContext, useLayoutStore } from "lib/monitor/layout";
 import { mergeServers, Snapshot, sum, Target, WORKERS } from "lib/monitor/model";
 import {
 	Button,
@@ -286,13 +286,7 @@ export function MonitorView(props: PageProps) {
 					/>
 				</nav>
 				{isEditing ? (
-					<button
-						onClick={(event) =>
-							layout.reset(getSectionIds(event.currentTarget.ownerDocument))
-						}
-					>
-						Reset this page
-					</button>
+					<Button label="Reset this page" onClick={layout.reset} />
 				) : (
 					<span>
 						{count("hacking")} targets under attack, {count("preparing")} in preparation
