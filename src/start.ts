@@ -1,7 +1,15 @@
 import { NS } from "@ns";
 
 /** The manager goes last because it fills all free RAM. */
-const SCRIPTS = ["remote.js", "contracts.js", "monitor.js", "autopilot.js", "manager.js"];
+const SCRIPTS = [
+	"remote.js",
+	"contracts.js",
+	"monitor.js",
+	"autopilot.js",
+	"stocks.js",
+	"go.js",
+	"manager.js",
+];
 
 /** Scripts can use the Singularity functions in BitNode 4 and with its Source-File. */
 function hasSingularity(ns: NS): boolean {

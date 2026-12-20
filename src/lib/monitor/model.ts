@@ -7,6 +7,7 @@ import { GoResult, readGoHistory } from "lib/goHistory";
 import { readIncome } from "lib/income";
 import { recordInstalls } from "lib/installs";
 import { findPath, findServers, isProfitable, isTarget } from "lib/network";
+import { Portfolio, readPortfolio } from "lib/stocks";
 import { readSettings, Settings } from "lib/settings";
 
 const SCRIPTS = {
@@ -135,6 +136,8 @@ export interface Stats {
 /** Everything the monitor shows at one moment. */
 export interface Snapshot {
 	money: number;
+	/** Null if the trader is not running. */
+	portfolio: Portfolio | null;
 	/** Hacking income per second, oldest value first. */
 	income: number[];
 	hackingLevel: number;
@@ -326,6 +329,7 @@ export function takeSnapshot(ns: NS): Snapshot {
 	const landings = readLandings(ns);
 	return {
 		money: ns.getServerMoneyAvailable("home"),
+		portfolio: readPortfolio(ns),
 		income: readIncome(ns),
 		hackingLevel: ns.getHackingLevel(),
 		rootedServers: rooted.length,
@@ -345,8 +349,8 @@ export function takeSnapshot(ns: NS): Snapshot {
 			}))
 			.sort((a, b) => b.maxMoney - a.maxMoney),
 		casinoLeft: Math.max(0, CASINO_LIMIT - ns.getMoneySources().sinceInstall.casino),
-		// shortcut: ns cannot tell if they were eaten, so this stays once it is true.
-		noodles: ns.getResetInfo().ownedSF.size > 0,
+		// They bring the hidden Source-File -1.
+		noodles: ns.getResetInfo().ownedSF.size > 0 && !ns.getResetInfo().ownedSF.has(-1),
 		backdoors: getBackdoors(ns),
 		lockedTargets: getLockedTargets(ns, hosts),
 		contracts: ns.isRunning("contracts.js", "home")

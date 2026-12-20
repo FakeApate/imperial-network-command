@@ -47,7 +47,8 @@ run start.js
 ```
 
 It starts the monitor, the manager, the contract solver and `remote.js`. Together they need about
-83 GB of free RAM on home. In BitNode 4 or with Source-File 4 it also starts the autopilot. The manager uses all free RAM on every rooted server.
+83 GB of free RAM on home. In BitNode 4 or with Source-File 4 it also starts the autopilot.
+The trader and the IPvGO player start too if there is enough RAM. The manager uses all free RAM on every rooted server.
 
 Each script also runs on its own:
 
@@ -57,8 +58,9 @@ Each script also runs on its own:
 | `manager.js` | 17.05 GB | Roots servers, hacks in batches, buys servers, uses idle RAM to share and train. |
 | `autopilot.js` | 2.7 GB + 33.2 GB | Buys programs and home RAM, joins factions and works for them, trains, buys and installs augmentations. Needs the Singularity functions, the RAM is for BitNode 4. |
 | `contracts.js` | 20 GB | Solves coding contracts. |
+| `stocks.js` | 26.3 GB | Trades shares and buys the market data once it can afford it. Needs access to the TIX API ($5.2b with the account). |
 | `go.js [opponent] [size]` | 9.7 GB | Plays IPvGO until stopped. |
-| `darknet.js` | 3.5 GB | Cracks darknet servers, opens their caches, records files and logs and trains charisma. Needs `DarkscapeNavigator.exe`, not started by `start.js`. |
+| `darknet.js` | 3.6 GB | Cracks darknet servers, opens their caches, records files and logs and trains charisma. Promotes the stock that the trader owns. Needs `DarkscapeNavigator.exe`, started by the autopilot. |
 | `deploy.js <target>` | 4.9 GB | Fills all rooted servers except home with simple hacking scripts. |
 | `remote.js` | 2.7 GB | Runs code that `build/ns.js` sends from the computer. |
 

@@ -216,10 +216,11 @@ interface PageProps {
 
 function OverviewPage(props: PageProps) {
 	const { snapshot, dispatch } = props;
-	const { income, targets, contracts } = snapshot;
+	const { income, targets, contracts, portfolio } = snapshot;
 	const averageIncome = sum(income) / Math.max(1, income.length);
 	const facts = [
 		["Money", `$${formatNumber(snapshot.money)}`],
+		["Shares", portfolio ? `$${formatNumber(portfolio.value)}` : "-"],
 		["Income", `$${formatNumber(averageIncome)}/s`],
 		["Hacking", String(snapshot.hackingLevel)],
 		["Rooted", `${snapshot.rootedServers}/${snapshot.allServers}`],

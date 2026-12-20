@@ -1,6 +1,7 @@
 import { NS } from "@ns";
 import { INFILTRATORS, listOffers, Offer, REPEATABLE } from "lib/autopilot/offers";
 import { report, updateAutopilot } from "lib/autopilot/state";
+import { readPortfolio } from "lib/stocks";
 
 /** An installation resets the skills, so it waits for this many augmentations. */
 const MIN_AUGMENTATIONS = 6;
@@ -48,10 +49,9 @@ function isAffordable(purchases: Purchase[], money: number): boolean {
 }
 
 /** Picks as many as we can afford, starting with the cheapest. Returns them in buying order. */
-function plan(ns: NS, offers: Offer[]): Purchase[] {
+function plan(ns: NS, offers: Offer[], money: number): Purchase[] {
 	const { singularity } = ns;
 	const owned = new Set(singularity.getOwnedAugmentations(true));
-	const money = ns.getServerMoneyAvailable("home");
 	const candidates = offers
 		.filter(({ missing }) => missing === 0)
 		.map((offer) => ({
@@ -84,7 +84,8 @@ function buyRepeatable(ns: NS): void {
 export async function main(ns: NS): Promise<void> {
 	const { singularity } = ns;
 	const offers = listOffers(ns);
-	const purchases = plan(ns, offers);
+	const shares = readPortfolio(ns)?.value ?? 0;
+	const purchases = plan(ns, offers, ns.getServerMoneyAvailable("home") + shares);
 	const others = offers.filter(({ faction }) => faction !== INFILTRATORS);
 	const isLast = others.length > 0 && others.every((offer) => {
 		return purchases.some(({ name }) => name === offer.name);
@@ -93,12 +94,15 @@ export async function main(ns: NS): Promise<void> {
 		.filter(({ missing }) => missing > 0)
 		.sort((a, b) => a.missing - b.missing)
 		.at(0);
+	const isReady = purchases.length >= MIN_AUGMENTATIONS || isLast;
 	updateAutopilot(ns, {
 		next: next ?? null,
 		ready: purchases.map(({ name }) => name),
 		needed: MIN_AUGMENTATIONS,
+		sell: isReady,
 	});
-	if (purchases.length < MIN_AUGMENTATIONS && !isLast) return;
+	// The shares would be lost, so the next run buys once they are sold.
+	if (!isReady || shares > 0) return;
 	for (const { name, faction } of purchases) {
 		if (singularity.purchaseAugmentation(faction, name)) report(ns, `Bought ${name}`);
 		else report(ns, `ERROR: Could not buy ${name} from ${faction}`);

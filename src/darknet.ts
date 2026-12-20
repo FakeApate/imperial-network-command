@@ -1,7 +1,8 @@
 import { NS } from "@ns";
 import { addRecords, readArchive, writeArchive } from "lib/darknet/archive";
 import { CRAWLER, CRAWLER_FILES } from "lib/darknet/crawler";
-import { DarknetRecord, takeRecords } from "lib/darknet/state";
+import { DarknetRecord, readState, takeRecords, updateState } from "lib/darknet/state";
+import { readPortfolio } from "lib/stocks";
 
 const ENTRY = "darkweb";
 /** Short, because the port only holds 50 records. */
@@ -22,6 +23,10 @@ export async function main(ns: NS): Promise<void> {
 		const options = { preventDuplicates: true, temporary: true };
 		if (ns.exec(CRAWLER, ENTRY, options, ENTRY) > 0) {
 			ns.print(`Started the crawler on ${ENTRY}`);
+		}
+		const promoted = readPortfolio(ns)?.largest ?? null;
+		if (promoted !== (readState(ns).promoted ?? null)) {
+			updateState(ns, (state) => (state.promoted = promoted));
 		}
 		records.push(...takeRecords(ns));
 		if (records.length > 0 && Date.now() - savedAt >= SAVE_MS) {
