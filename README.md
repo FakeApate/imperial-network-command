@@ -105,5 +105,8 @@ node build/gui.js screenshot game.png
 
 ## License
 
-This repository has no license file. The build setup comes from
-[bitburner-official/typescript-template](https://github.com/bitburner-official/typescript-template).
+MIT License. See [LICENSE](LICENSE).
+
+The license does not cover third-party code. The build setup and `src/lib/react.ts` come from
+[bitburner-official/typescript-template](https://github.com/bitburner-official/typescript-template),
+which has no license. Files in `old_src/external_modules/` belong to their authors.
