@@ -1,5 +1,6 @@
 import { formatCount, formatNumber, formatPercent, formatRam, formatTime } from "lib/format";
 import { BAR_COUNT, BAR_MS } from "lib/income";
+import { DarknetPage } from "lib/monitor/darknet";
 import { GoPanel } from "lib/monitor/go";
 import { JobsPanel } from "lib/monitor/jobs";
 import { LayoutContext, useLayoutStore } from "lib/monitor/layout";
@@ -254,7 +255,13 @@ function OverviewPage(props: PageProps) {
 	);
 }
 
-const PAGES = { Overview: OverviewPage, Tasks: TasksPage, Stats: StatsPage, Settings: SettingsPage };
+const PAGES = {
+	Overview: OverviewPage,
+	Tasks: TasksPage,
+	Darknet: DarknetPage,
+	Stats: StatsPage,
+	Settings: SettingsPage,
+};
 
 /** The whole monitor window. It only knows the snapshot and reports clicks to dispatch. */
 export function MonitorView(props: PageProps) {

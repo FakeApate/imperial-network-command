@@ -1,5 +1,7 @@
 import { Multipliers, NS } from "@ns";
 import { readLandings } from "lib/batch/landings";
+import { ArchiveEntry, readArchive } from "lib/darknet/archive";
+import { getOpenServers, OpenServer, readState } from "lib/darknet/state";
 import { GoResult, readGoHistory } from "lib/goHistory";
 import { readIncome } from "lib/income";
 import { recordInstalls } from "lib/installs";
@@ -87,6 +89,14 @@ export interface Task {
 	seconds: number | null;
 }
 
+/** A darknet server that is not cracked yet. */
+export interface LockedServer extends OpenServer {
+	host: string;
+	/** Whether a crawler is trying passwords now. */
+	isCracking: boolean;
+	hasCharisma: boolean;
+}
+
 type GoStats = ReturnType<NS["go"]["analysis"]["getStats"]>;
 
 /** The IPvGO game. */
@@ -145,6 +155,10 @@ export interface Snapshot {
 	lockedTargets: LockedTarget[];
 	/** Latest messages of the contract solver, or null if it is not running. */
 	contracts: string[] | null;
+	/** Null if the darknet script is not running. */
+	lockedServers: LockedServer[] | null;
+	/** Files and lines from the darknet, the latest first. */
+	archive: ArchiveEntry[];
 	go: GoGame;
 	stats: Stats;
 	settings: Settings;
@@ -259,6 +273,20 @@ function getLockedTargets(ns: NS, hosts: string[]): LockedTarget[] {
 		.slice(0, LOCKED_COUNT);
 }
 
+function getLockedServers(ns: NS): LockedServer[] | null {
+	if (!ns.isRunning("darknet.js", "home")) return null;
+	const state = readState(ns);
+	const { charisma } = ns.getPlayer().skills;
+	return getOpenServers(state)
+		.map(([host, server]) => ({
+			...server,
+			host,
+			isCracking: (state.locks[host]?.until ?? 0) > Date.now(),
+			hasCharisma: charisma >= server.charisma,
+		}))
+		.sort((a, b) => a.depth - b.depth || a.host.localeCompare(b.host));
+}
+
 function getGo(ns: NS): GoGame {
 	const opponent = ns.go.getOpponent();
 	const { previousMove, blackScore, whiteScore } = ns.go.getGameState();
@@ -322,6 +350,8 @@ export function takeSnapshot(ns: NS): Snapshot {
 		contracts: ns.isRunning("contracts.js", "home")
 			? ns.getScriptLogs("contracts.js", "home").slice(-3)
 			: null,
+		lockedServers: getLockedServers(ns),
+		archive: readArchive(ns),
 		go: getGo(ns),
 		stats: getStats(ns),
 		settings: readSettings(ns),
