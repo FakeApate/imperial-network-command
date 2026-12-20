@@ -118,6 +118,28 @@ summary .note { margin-left: auto; }
 .value { font-size: 22px; text-shadow: 0 0 12px #ff4a3d99; }
 
 .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 12px 24px; }
+/* Our stones are filled and the others are only outlines, so it also works without colors. */
+.go { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 32px; }
+.go svg { flex: 0 1 280px; min-width: 180px; }
+.go line { stroke: var(--line); stroke-width: 1; }
+.go line.own { stroke: var(--accent); stroke-width: 2.5; }
+.go line.enemy { stroke: var(--muted); stroke-width: 2.5; }
+.go circle { fill: var(--muted); }
+.go polygon { stroke-width: 1.5; }
+.go polygon.own { fill: var(--accent); stroke: var(--accent); filter: drop-shadow(0 0 3px var(--accent)); }
+.go polygon.enemy { fill: var(--surface); stroke: var(--ink); }
+.go circle.last {
+	fill: none;
+	stroke: var(--ink);
+	stroke-dasharray: 4 3;
+	animation: pulse 1.6s ease-in-out infinite;
+}
+.results { flex: 1 1 240px; display: grid; gap: 6px; }
+.results .own .value { color: var(--accent); }
+.balance { display: flex; gap: 3px; height: 10px; margin-bottom: 6px; }
+.balance > div { background: var(--accent); transition: flex 0.4s; }
+.balance > div + div { background: none; border: 1px solid var(--ink); }
+
 .jobs { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px 24px; }
 .job { padding-left: 12px; border-left: 2px solid var(--line); }
 .job .label { flex: 1; color: var(--ink); }

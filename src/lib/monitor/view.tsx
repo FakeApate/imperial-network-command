@@ -1,5 +1,6 @@
 import { formatCount, formatNumber, formatPercent, formatRam, formatTime } from "lib/format";
 import { BAR_COUNT, BAR_MS } from "lib/income";
+import { GoPanel } from "lib/monitor/go";
 import { JobsPanel } from "lib/monitor/jobs";
 import { LayoutContext, useLayoutStore } from "lib/monitor/layout";
 import { mergeServers, Snapshot, sum, Target, WORKERS } from "lib/monitor/model";
@@ -237,6 +238,10 @@ function OverviewPage(props: PageProps) {
 			<Income income={income} />
 			<Ram snapshot={snapshot} />
 			<Targets targets={targets} />
+			<GoPanel
+				go={snapshot.go}
+				isPlaying={snapshot.tasks.some((task) => task.script === "go.js")}
+			/>
 			<NextSteps snapshot={snapshot} />
 			<Section id="contracts" title="Latest coding contracts">
 				{!contracts && <div>The solver is not running</div>}
