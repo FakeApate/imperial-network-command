@@ -1,4 +1,5 @@
 import { Multipliers, NS } from "@ns";
+import { AutopilotState, readAutopilot } from "lib/autopilot/state";
 import { readLandings } from "lib/batch/landings";
 import { ArchiveEntry, readArchive } from "lib/darknet/archive";
 import { getOpenServers, OpenServer, readState } from "lib/darknet/state";
@@ -159,6 +160,7 @@ export interface Snapshot {
 	lockedServers: LockedServer[] | null;
 	/** Files and lines from the darknet, the latest first. */
 	archive: ArchiveEntry[];
+	autopilot: AutopilotState;
 	go: GoGame;
 	stats: Stats;
 	settings: Settings;
@@ -352,6 +354,7 @@ export function takeSnapshot(ns: NS): Snapshot {
 			: null,
 		lockedServers: getLockedServers(ns),
 		archive: readArchive(ns),
+		autopilot: readAutopilot(ns),
 		go: getGo(ns),
 		stats: getStats(ns),
 		settings: readSettings(ns),
