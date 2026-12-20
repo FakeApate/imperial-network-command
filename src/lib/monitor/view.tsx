@@ -1,5 +1,6 @@
 import { formatCount, formatNumber, formatPercent, formatRam, formatTime } from "lib/format";
 import { BAR_COUNT, BAR_MS } from "lib/income";
+import { AutopilotPanel } from "lib/monitor/autopilot";
 import { DarknetPage } from "lib/monitor/darknet";
 import { GoPanel } from "lib/monitor/go";
 import { JobsPanel } from "lib/monitor/jobs";
@@ -235,6 +236,7 @@ function OverviewPage(props: PageProps) {
 				))}
 			</Section>
 			<JobsPanel snapshot={snapshot} dispatch={dispatch} />
+			<AutopilotPanel snapshot={snapshot} />
 			<Controls settings={snapshot.settings} dispatch={dispatch} />
 			<Income income={income} />
 			<Ram snapshot={snapshot} />

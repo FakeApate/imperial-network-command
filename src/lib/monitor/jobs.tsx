@@ -9,6 +9,7 @@ const MANAGER = "manager.js";
 /** Jobs that are scripts of their own. */
 const SCRIPTS = [
 	{ name: "Manager", script: MANAGER, text: "Does all jobs marked with *" },
+	{ name: "Autopilot", script: "autopilot.js", text: "Works for factions and installs augments" },
 	{ name: "Contract solver", script: "contracts.js", text: "Solves coding contracts" },
 	{ name: "IPvGO player", script: "go.js", text: "Plays Go for bonuses" },
 ];

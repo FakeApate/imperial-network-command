@@ -68,9 +68,11 @@ export async function main(ns: NS): Promise<void> {
 	const { body, head } = popup.document;
 	const pid = String(ns.pid);
 	body.dataset.pid = pid;
+	popup.name = "monitor";
 	const isOwner = () => body.dataset.pid === pid;
 	ns.atExit(() => {
-		if (isOwner()) popup.close();
+		// The autopilot sets this name before an installation, which stops all scripts.
+		if (isOwner() && popup.name !== "keep") popup.close();
 	});
 	const style = head.querySelector("style");
 	if (style) style.textContent = getGameFonts() + MONITOR_STYLE;

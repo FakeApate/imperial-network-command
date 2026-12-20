@@ -47,7 +47,7 @@ run start.js
 ```
 
 It starts the monitor, the manager, the contract solver and `remote.js`. Together they need about
-83 GB of free RAM on home. The manager uses all free RAM on every rooted server.
+83 GB of free RAM on home. In BitNode 4 or with Source-File 4 it also starts the autopilot. The manager uses all free RAM on every rooted server.
 
 Each script also runs on its own:
 
@@ -55,6 +55,7 @@ Each script also runs on its own:
 |---|---|---|
 | `monitor.js` | 42.5 GB | Shows the monitor. Run it again to apply a new version in the open window. |
 | `manager.js` | 17.05 GB | Roots servers, hacks in batches, buys servers, uses idle RAM to share and train. |
+| `autopilot.js` | 2.7 GB + 33.2 GB | Buys programs and home RAM, joins factions and works for them, trains, buys and installs augmentations. Needs the Singularity functions, the RAM is for BitNode 4. |
 | `contracts.js` | 20 GB | Solves coding contracts. |
 | `go.js [opponent] [size]` | 9.7 GB | Plays IPvGO until stopped. |
 | `darknet.js` | 3.5 GB | Cracks darknet servers, opens their caches, records files and logs and trains charisma. Needs `DarkscapeNavigator.exe`, not started by `start.js`. |
@@ -92,7 +93,7 @@ npx eslint src
 
 There is no test suite. Verify the behavior in the game.
 
-Two scripts control the game from the computer. `build/ns.js` needs `remote.js` running in the game:
+Three scripts control the game from the computer. `build/ns.js` needs `remote.js` running in the game:
 
 ```sh
 node build/ns.js "return ns.scan()"
@@ -103,6 +104,21 @@ computer control the game:
 
 ```sh
 node build/gui.js screenshot game.png
+```
+
+`build/infiltrate.js` wins infiltrations for the given minutes. It sells the information, or trades
+it for reputation if a faction is given. It needs both scripts above and the Singularity functions
+(BitNode 4 or Source-File 4):
+
+```sh
+node build/infiltrate.js 10 "CyberSec"
+```
+
+`build/play.js` runs next to the autopilot. It wins $10b in the casino after each installation of
+augmentations and infiltrates for the faction that the autopilot needs next:
+
+```sh
+node build/play.js 60
 ```
 
 ## License
