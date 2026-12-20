@@ -1,7 +1,7 @@
 import { NS } from "@ns";
 
 /** The manager goes last because it fills all free RAM. */
-const SCRIPTS = ["claude.js", "contracts.js", "monitor.js", "manager.js"];
+const SCRIPTS = ["remote.js", "contracts.js", "monitor.js", "manager.js"];
 
 /** Starts everything that is not running yet, for example after installing augmentations. */
 export async function main(ns: NS): Promise<void> {
