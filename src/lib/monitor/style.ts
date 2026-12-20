@@ -68,7 +68,6 @@ main { flex: 1; min-height: 0; overflow: hidden auto; scrollbar-gutter: stable; 
 	display: grid;
 	grid-template-columns: repeat(12, 1fr);
 	grid-auto-rows: 24px;
-	grid-auto-flow: dense;
 	column-gap: 12px;
 	min-height: 100%;
 	align-content: start;
@@ -94,7 +93,6 @@ main { flex: 1; min-height: 0; overflow: hidden auto; scrollbar-gutter: stable; 
 .editing .section { cursor: grab; background-color: #120a0a; border-style: dashed; border-color: var(--muted); touch-action: none; user-select: none; }
 .editing .section:active { cursor: grabbing; opacity: 0.6; }
 .editing .section:focus-visible { outline: 2px solid var(--ink); }
-.editing .drop { border: 1px solid var(--ink); box-shadow: 0 0 16px var(--accent); }
 .editing .scroll { pointer-events: none; }
 button.handle {
 	position: absolute;
