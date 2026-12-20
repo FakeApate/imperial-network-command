@@ -235,6 +235,9 @@ input:focus-visible { outline: 1px solid var(--accent); }
 .tasks th button[aria-pressed="true"] { background: var(--accent); color: #000; }
 .tasks td:nth-child(2) { max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
 
+.mults { columns: 3 260px; column-gap: 32px; }
+.mults .row { break-inside: avoid; padding: 2px 0; }
+.mults .unchanged { color: var(--muted); }
 
 .setting { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; padding: 12px 0; }
 .setting + .setting { border-top: 1px solid var(--line); }

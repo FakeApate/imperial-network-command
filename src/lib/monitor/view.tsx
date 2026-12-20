@@ -14,6 +14,7 @@ import {
 } from "lib/monitor/parts";
 import { Section } from "lib/monitor/section";
 import { SettingsPage } from "lib/monitor/settings";
+import { StatsPage } from "lib/monitor/stats";
 import { TasksPage } from "lib/monitor/tasks";
 import React from "lib/react";
 import { Settings } from "lib/settings";
@@ -254,7 +255,7 @@ function OverviewPage(props: PageProps) {
 	);
 }
 
-const PAGES = { Overview: OverviewPage, Tasks: TasksPage, Settings: SettingsPage };
+const PAGES = { Overview: OverviewPage, Tasks: TasksPage, Stats: StatsPage, Settings: SettingsPage };
 
 /** The whole monitor window. It only knows the snapshot and reports clicks to dispatch. */
 export function MonitorView(props: PageProps) {

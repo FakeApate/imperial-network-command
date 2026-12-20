@@ -1,6 +1,7 @@
-import { NS } from "@ns";
+import { Multipliers, NS } from "@ns";
 import { readLandings } from "lib/batch/landings";
 import { readIncome } from "lib/income";
+import { recordInstalls } from "lib/installs";
 import { findPath, findServers, isProfitable, isTarget } from "lib/network";
 import { readSettings, Settings } from "lib/settings";
 
@@ -85,6 +86,22 @@ export interface Task {
 	seconds: number | null;
 }
 
+/** The BitNode, the resets and the multipliers of the player. */
+export interface Stats {
+	node: number;
+	/** Number and level of each owned Source-File. */
+	sourceFiles: [number, number][];
+	/** Recorded installations of augmentations in all BitNodes. */
+	installs: number;
+	/** Recorded installations of augmentations in this BitNode. */
+	nodeInstalls: number;
+	/** Seconds since the last installation of augmentations. */
+	sinceInstall: number;
+	/** Seconds since this BitNode was entered. */
+	sinceNode: number;
+	mults: Multipliers;
+}
+
 /** Everything the monitor shows at one moment. */
 export interface Snapshot {
 	money: number;
@@ -109,6 +126,7 @@ export interface Snapshot {
 	lockedTargets: LockedTarget[];
 	/** Latest messages of the contract solver, or null if it is not running. */
 	contracts: string[] | null;
+	stats: Stats;
 	settings: Settings;
 }
 
@@ -221,6 +239,20 @@ function getLockedTargets(ns: NS, hosts: string[]): LockedTarget[] {
 		.slice(0, LOCKED_COUNT);
 }
 
+function getStats(ns: NS): Stats {
+	const { currentNode, ownedSF, lastAugReset, lastNodeReset } = ns.getResetInfo();
+	const installs = recordInstalls(ns);
+	return {
+		node: currentNode,
+		sourceFiles: [...ownedSF],
+		installs: installs.length,
+		nodeInstalls: installs.filter((time) => time > lastNodeReset).length,
+		sinceInstall: (Date.now() - lastAugReset) / 1000,
+		sinceNode: (Date.now() - lastNodeReset) / 1000,
+		mults: ns.getPlayer().mults,
+	};
+}
+
 /** Collects the current state of the game. */
 export function takeSnapshot(ns: NS): Snapshot {
 	const hosts = ["home", ...findServers(ns)];
@@ -255,6 +287,7 @@ export function takeSnapshot(ns: NS): Snapshot {
 		contracts: ns.isRunning("contracts.js", "home")
 			? ns.getScriptLogs("contracts.js", "home").slice(-3)
 			: null,
+		stats: getStats(ns),
 		settings: readSettings(ns),
 	};
 }
